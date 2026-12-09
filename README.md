@@ -47,7 +47,7 @@ Automatic downloads are streamed into temporary subfolders of `upstream/` and re
 - **[Complete installation and usage tutorial](docs/USER-GUIDE.md)** — first-time setup, Windows/Linux/macOS, SD and USB preparation, online/offline modes, recovery, game directories, controllers and troubleshooting.
 - [Original ZIP download checklist](upstream/README.md) — manual installation and offline files.
 - [Installer documentation](docs/INSTALLER.md) — technical and command-line options.
-- [Architecture](docs/ARCHITECTURE.md) · [Documentation index](docs/README.md) · [Developer documentation](docs/DEVELOPMENT.md) · [Application manifest](apps.json)
+- [Architecture](docs/ARCHITECTURE.md) · [Documentation index](docs/README.md) · [Application manifest](apps.json)
 - [Genesis Plus GX documentation](https://github.com/ekeeke/Genesis-Plus-GX/blob/master/wiki/Getting%20Started.md) · [Not64 documentation](https://github.com/extremscorner/not64) · [WiiStation documentation](https://github.com/xjsxjs197/WiiSXRX_2022)
 
 ## Current status
@@ -58,6 +58,6 @@ v0.5.3 is the current published version. Windows GUI, offline preparation and si
 
 MIT covers the original integration code and documentation only. Third-party applications are downloaded directly by the user; no third-party Wii application binaries are bundled in the public installer. The Windows ZIP includes the official Python runtime and its accompanying license notices. No commercial games, BIOS or Nintendo firmware are intentionally added.
 
-[Third-party notices and credits](THIRD_PARTY_NOTICES.md) · [License records](licenses/README.md) · [Distribution policy](docs/DISTRIBUTION.md) · [Upstream audit](docs/UPSTREAM-AUDIT.md) · [Release checklist](docs/RELEASE-CHECKLIST.md) · [Redistribution review](docs/REDISTRIBUTION-REVIEW.md) · [Upstream provenance](docs/upstream-provenance.json)
+[Third-party notices and credits](THIRD_PARTY_NOTICES.md) · [License records](licenses/README.md) · [Distribution policy](docs/DISTRIBUTION.md) · [Upstream provenance](docs/upstream-provenance.json)
 
 Independent community project, not affiliated with Nintendo, Sony or Sega. See the [disclaimer](DISCLAIMER.md) for lawful use, warranty and rights-holder contact.
