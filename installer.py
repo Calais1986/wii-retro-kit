@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Wii Retro Kit Installer — MIT; downloads and assembles locally."""
 import argparse
+import sys
+import time
 import hashlib
 import io
 import json
@@ -16,7 +18,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.3'
+VERSION = '0.5.1'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -27,7 +29,7 @@ def download(url, limit):
         return u.scheme == 'https' and u.hostname == HOST and not u.username and not u.password and u.port in (None, 443)
     if not trusted(url):
         raise ValueError('Unexpected download URL: ' + url)
-    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION})
+    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Accept-Encoding': 'identity'})
     with urllib.request.urlopen(request, timeout=60) as response:
         if not trusted(response.geturl()):
             raise ValueError('Unexpected redirect')
@@ -50,6 +52,81 @@ def archive_asset(index, app):
     if not isinstance(asset, dict) or not all(k in asset for k in ('url', 'hash', 'size')):
         raise ValueError('OSC v4 catalog has no complete archive metadata for ' + app['id'])
     return asset
+
+
+# Pinned official release, same version as OSC (4.0 r1283).
+# GitHub release asset metadata: wiidev/usbloadergx, asset 269994635.
+USB_GX_URL = 'https://github.com/wiidev/usbloadergx/releases/download/v4.0-r1283/usbloadergx_r1283.zip'
+USB_GX_SHA256 = '83e3fa9e18fd715c9617125d674b4b965eddff2ee8c54f11394c0bbc04a421a2'
+USB_GX_SIZE = 11160243
+
+
+OFFICIAL_RELEASES = {
+    'usbloader_gx': (USB_GX_URL, USB_GX_SIZE, USB_GX_SHA256),
+    'vbagx': ('https://github.com/dborth/vbagx/releases/download/3.0.6/VisualBoyAdvanceGX-3.0.6-Wii.zip', 3730736, '3fa544c75545f42e3a9e2bb884330d59e4ba04bab6df6f0ec3f543298223c729'),
+    'snes9xgx': ('https://github.com/dborth/snes9xgx/releases/download/5.0.6/Snes9xGX-5.0.6-Wii.zip', 3084123, '37e869691c23ef91f3238f174f594c175d42db6c14e88a11dc90dcd4e275668b'),
+    'fceugx': ('https://github.com/dborth/fceugx/releases/download/4.0.5/FCEUltraGX-4.0.5-Wii.zip', 2891463, '8a1d18d4cac6366b52ce4145c9e34c9b81617632f20afd1f2c91b4abbe58398a'),
+}
+
+
+def github_release_target(url):
+    u = urlsplit(url)
+    return (u.scheme == 'https' and not u.username and not u.password
+            and u.port in (None, 443)
+            and (url in {item[0] for item in OFFICIAL_RELEASES.values()} or u.hostname in
+                 ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')))
+
+
+class ReleaseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not github_release_target(newurl):
+            raise ValueError('Unexpected GitHub release redirect')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def official_release(app_id):
+    url, size, digest = OFFICIAL_RELEASES[app_id]
+    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Accept-Encoding': 'identity'})
+    opener = urllib.request.build_opener(ReleaseRedirect())
+    with opener.open(request, timeout=60) as response:
+        if not github_release_target(response.geturl()):
+            raise ValueError('Unexpected GitHub asset URL')
+        data = response.read(size + 1)
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('Official release size/SHA-256 mismatch')
+    return data
+
+
+def verified_download(app, index, progress=print):
+    """Retry stale catalog/archive pairs without accepting unverified bytes."""
+    for attempt in range(1, 5):
+        if attempt > 1:
+            time.sleep(attempt - 1)
+            index = catalog()
+        asset = archive_asset(index, app)
+        url = asset['url']
+        expected = str(asset['hash']).strip().lower()
+        method = {32: 'md5', 64: 'sha256'}.get(len(expected))
+        if not method or not re.fullmatch(r'[0-9a-f]+', expected):
+            raise ValueError('Invalid OSC checksum metadata')
+        size = int(asset['size'])
+        if not 0 < size <= LIMIT:
+            raise ValueError('Invalid OSC archive size')
+        try:
+            data = download(url, LIMIT)
+        except (OSError, TimeoutError) as exc:
+            detail = 'Download failed: ' + str(exc)
+        else:
+            actual = hashlib.new(method, data).hexdigest()
+            if len(data) == size and actual == expected:
+                return data, url
+            detail = (f'OSC archive size/checksum mismatch: expected {size} bytes, '
+                      f'received {len(data)} bytes; expected {method} {expected}, got {actual}')
+        progress(f'{app["name"]}: {detail} (attempt {attempt}/4)')
+        if attempt < 4:
+            progress('Refreshing OSC catalog and retrying download...')
+    raise ValueError(detail + '. Upstream verification failed after 4 attempts; no output written. '
+                     'Try again later or use original ZIPs in offline mode.')
 
 
 def validate_paths(data, stage):
@@ -94,7 +171,7 @@ def stage_apps(stage, local=None, progress=print):
     stage.mkdir()
     index = catalog() if local is None else None
     archives = local_archives(local) if local is not None else None
-    progress('Source: local ZIP files (offline)' if archives is not None else 'Source: Open Shop Channel (online)')
+    progress('Source: local ZIP files (offline)' if archives is not None else 'Source: verified upstream downloads (online)')
     report = []
     for i, app in enumerate(APPS, 1):
         progress(f'[{i}/{len(APPS)}] {app["name"]}')
@@ -104,20 +181,20 @@ def stage_apps(stage, local=None, progress=print):
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
-                asset = archive_asset(index, app)
-                url = asset['url']
-                data = download(url, LIMIT)
-                expected = asset['hash'].lower()
-                method = {32: 'md5', 64: 'sha256'}.get(len(expected))
-                if not method or hashlib.new(method, data).hexdigest() != expected or len(data) != int(asset['size']):
-                    raise ValueError('OSC archive size/checksum mismatch')
-                verified = True
+                if app['id'].casefold() in OFFICIAL_RELEASES:
+                    app_id = app['id'].casefold()
+                    progress(app['name'] + ': official release (pinned SHA-256)')
+                    data, url = official_release(app_id), OFFICIAL_RELEASES[app_id][0]
+                    verified = False
+                else:
+                    data, url = verified_download(app, index, progress)
+                    verified = True
             if len(data) > LIMIT:
                 raise ValueError('Archive exceeds size limit')
             validate_paths(data, stage)
             boots = unpack(data, stage)
             report.append({'id': app['id'], 'url': url, 'sha256': hashlib.sha256(data).hexdigest(),
-                           'osc_checksum_verified': verified, 'input': archives[app['id']].name if archives is not None else 'OSC download', 'boot_files': boots})
+                           'osc_checksum_verified': verified, 'upstream_checksum_verified': verified or (local is None and url in {item[0] for item in OFFICIAL_RELEASES.values()}), 'input': archives[app['id']].name if archives is not None else ('OSC download' if verified else 'Official release'), 'boot_files': boots})
         except Exception as exc:
             raise RuntimeError(f'{app["name"]}: {exc}') from exc
     for directory in DIRS + ('genplus/bios',):
@@ -177,6 +254,11 @@ def prepare(destination, mode, local=None, progress=print):
 
 
 def gui():
+    # Keep the DLL directory handle alive for the lifetime of the GUI.
+    dll_scope = None
+    if sys.platform == 'win32' and (Path(sys.executable).parent / 'python313._pth').is_file():
+        import os
+        dll_scope = os.add_dll_directory(str(Path(sys.executable).parent))
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
     root = tk.Tk()
@@ -239,7 +321,7 @@ def gui():
             log.configure(state='disabled')
             if kind != 'log':
                 busy = False
-                for b in buttons:
+                for b in buttons + choices:
                     b.state(['!disabled'])
                 (messagebox.showerror if kind == 'error' else messagebox.showinfo)('Wii Retro Kit', value)
         root.after(100, poll)

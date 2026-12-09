@@ -1,4 +1,4 @@
-name: Test source installer
+name: Test and publish
 on:
   push:
     branches: [main]
@@ -6,30 +6,93 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  windows:
     runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.17'
+          architecture: x64
+      - run: python -m unittest -v
+      - run: python packaging/build_portable.py
+      - name: Validate Windows GUI and both build modes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $test = Join-Path $env:RUNNER_TEMP 'Wii Windows Test'
+          Copy-Item dist/portable $test -Recurse
+          Copy-Item packaging/test_portable_gui.py (Join-Path $test 'test_portable_gui.py')
+          $env:TCL_LIBRARY = Join-Path $test 'runtime/tcl/tcl8.6'
+          $env:TK_LIBRARY = Join-Path $test 'runtime/tcl/tk8.6'
+          & (Join-Path $test 'runtime/python.exe') (Join-Path $test 'test_portable_gui.py')
+          if ($LASTEXITCODE -ne 0) { throw 'GUI failed' }
+          $fixture = Join-Path $env:RUNNER_TEMP 'fixture'
+          python packaging/test_offline_fixture.py $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'offline.zip'
+          & (Join-Path $test 'Start-Wii-Retro-Kit.bat') --local $fixture --zip $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Offline failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['upstream_checksum_verified'] for a in m)" $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
+          $live = Join-Path $env:RUNNER_TEMP 'live.zip'
+          & (Join-Path $test 'Start-Wii-Retro-Kit.bat') --zip $live
+          if ($LASTEXITCODE -ne 0) { throw 'Online failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['upstream_checksum_verified'] for a in m)" $live
+          if ($LASTEXITCODE -ne 0) { throw 'Online validation failed' }
+          python -c "import shutil; shutil.make_archive('Wii-Retro-Kit-Windows','zip','dist/portable')"
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Wii-Retro-Kit-Windows.zip
+          if-no-files-found: error
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m unittest -v
-      - name: Test offline build via BAT
-        shell: pwsh
+      - name: Validate both modes
+        shell: bash
         run: |
-          $folder = Join-Path $env:RUNNER_TEMP 'wii-offline-inputs'
-          $output = Join-Path $env:RUNNER_TEMP 'wii-offline-test.zip'
-          python packaging/test_offline_fixture.py $folder
-          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
-          & ./Start-Wii-Retro-Kit.bat --local $folder --zip $output
-          if ($LASTEXITCODE -ne 0) { throw 'Offline BAT failed' }
-          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['osc_checksum_verified'] for a in m)" $output
-          if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
-      - name: Test live downloads via BAT (never uploaded)
-        shell: pwsh
+          set -euo pipefail
+          python packaging/test_offline_fixture.py "$RUNNER_TEMP/fixture"
+          python installer.py --local "$RUNNER_TEMP/fixture" --zip "$RUNNER_TEMP/offline.zip"
+          python installer.py --zip "$RUNNER_TEMP/online.zip"
+          python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'online.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['upstream_checksum_verified'] for a in m)"
+      - name: Package Linux and macOS
+        if: matrix.os == 'ubuntu-latest'
+        run: git archive --format=zip -o Wii-Retro-Kit-Linux-macOS.zip HEAD installer.py build_sd.py apps.json README.md LICENSE DISCLAIMER.md THIRD_PARTY_NOTICES.md docs licenses upstream
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: linux-macos
+          path: Wii-Retro-Kit-Linux-macOS.zip
+          if-no-files-found: error
+  release:
+    needs: [windows, python]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish one release with two downloads
         run: |
-          $output = Join-Path $env:RUNNER_TEMP 'wii-live-test.zip'
-          & ./Start-Wii-Retro-Kit.bat --zip $output
-          if ($LASTEXITCODE -ne 0) { throw 'Live BAT failed' }
-          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)" $output
-          if ($LASTEXITCODE -ne 0) { throw 'Live validation failed' }
+          set -euo pipefail
+          if gh release view v0.5.1 >/dev/null 2>&1; then
+            echo 'Release exists; do not overwrite.'
+            exit 0
+          fi
+          gh release create v0.5.1 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.1" --notes "Windows 64-bit: extract and double-click Start-Wii-Retro-Kit.bat. Linux/macOS: extract and run python3 installer.py (Python 3.10+ with Tk). Nine applications, online/offline builds. Automated Windows GUI, offline and live download checks passed on Windows/Linux/macOS; physical Wii testing pending."
