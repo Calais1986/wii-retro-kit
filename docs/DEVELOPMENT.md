@@ -1,9 +1,27 @@
-# Development
+# Development and maintenance
 
-One main branch and one release per version, with two platform packages. No separate executable, shell, or portable editions. Windows includes the official embeddable Python runtime plus matching Tk; Linux/macOS uses system Python. One shared installer and manifest. CI scripts may use platform tooling, but users never need PowerShell.
+Read [architecture](ARCHITECTURE.md) before modifying the installer.
 
-Pinned official Wii release assets for USB Loader GX, VBA GX, Snes9x GX and FCE Ultra GX are verified by SHA-256 and size. Other apps use OSC v4 with integrity checks and bounded retries. Do not bypass a failing hash for automatically downloaded files. The GUI offers explicit recovery (retry, trusted local ZIP, skip, cancel). CLI remains strict. Offline ZIP builds, synthetic online verification and recovery tests, and Windows GUI smoke test must pass before publishing. Live upstream downloads are diagnostic: a server outage or checksum mismatch must not block release of an installer that correctly offers recovery. Report live results accurately.
+## Repository rules
 
-Historical source tags remain. Arcade expansion (13 apps) is not part of this release; its candidate manifest and controller research are preserved in docs/arcade-candidates.json and docs/arcade-research.md. The working nine-app release comes first.
+One permanent main branch, one current public release, two platform ZIPs. Preserve history and immutable assets. Documentation-only commits do not require new versions. README is the overview; USER-GUIDE.md is the detailed tutorial. Keep Wii binaries and personal SD packages out of Git and public CI artifacts.
 
-See the licensing, provenance and release checklist documents in this folder. Third-party Wii binaries remain upstream-only.
+## Implementation priorities
+
+One Python/Tkinter implementation, Windows BAT with official bundled runtime, Linux/macOS system Python. Current v0.5.3: four pinned official releases, five OSC entries. Approved next design: developer-first sources, reviewed OSC fallback, one manifest with versions, hashes, source alternatives and layouts. Stabilize the nine apps before adding arcade scope. Preserve GUI recovery, offline inputs, streaming to upstream/, cleanup, validation and staging. Do not bypass automatic-download checksum failures.
+
+## Tests
+
+```sh
+python -m unittest -v
+python packaging/test_offline_fixture.py /path/to/new/fixture
+python installer.py --local /path/to/new/fixture --zip /path/to/new/output.zip
+```
+
+Fixtures are synthetic, not actual Wii programs. Test each adapter and failure path deterministically, then live sources individually. Hardware/controller testing is separate.
+
+## Release process
+
+Current workflow .github/workflows/test-source.yml triggers on main pushes and manual dispatch, is pinned to v0.5.3, and does not replace existing release assets. Unit tests, offline fixtures on all platforms and Windows GUI smoke test are required. Live diagnostics use continue-on-error: inspect logs, not just green job status. Publish only after required gates pass. Windows packaging builds official embedded Python plus matching Tk; Linux/macOS uses git archive excluding BAT/runtime. Verify two asset links before retiring previous public release pages. See [checklist](RELEASE-CHECKLIST.md).
+
+Arcade research is archived in [arcade-research.md](arcade-research.md) and [arcade-candidates.json](arcade-candidates.json), not active configuration.

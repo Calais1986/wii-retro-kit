@@ -47,12 +47,12 @@ Automatic downloads are streamed into temporary subfolders of `upstream/` and re
 - **[Complete installation and usage tutorial](docs/USER-GUIDE.md)** — first-time setup, Windows/Linux/macOS, SD and USB preparation, online/offline modes, recovery, game directories, controllers and troubleshooting.
 - [Original ZIP download checklist](upstream/README.md) — manual installation and offline files.
 - [Installer documentation](docs/INSTALLER.md) — technical and command-line options.
-- [Developer documentation](docs/DEVELOPMENT.md) · [Application manifest](apps.json)
+- [Architecture](docs/ARCHITECTURE.md) · [Documentation index](docs/README.md) · [Developer documentation](docs/DEVELOPMENT.md) · [Application manifest](apps.json)
 - [Genesis Plus GX documentation](https://github.com/ekeeke/Genesis-Plus-GX/blob/master/wiki/Getting%20Started.md) · [Not64 documentation](https://github.com/extremscorner/not64) · [WiiStation documentation](https://github.com/xjsxjs197/WiiSXRX_2022)
 
 ## Current status
 
-v0.5.3 is the current published version. Windows GUI, offline preparation and simulated failure recovery were tested automatically; live downloads can still fail when an upstream server supplies inconsistent archive metadata. Physical Wii and controller compatibility testing remains incomplete. The current installer uses pinned official releases for USB Loader GX, Snes9x GX, FCE Ultra GX and Visual Boy Advance GX; the remaining five use Open Shop Channel. Arcade expansion is research only and is not included in this release.
+v0.5.3 is the current published version. Windows GUI, offline preparation and simulated failure recovery were tested automatically; live downloads can still fail when an upstream server supplies inconsistent archive metadata. Physical Wii and controller compatibility testing remains incomplete. The current installer uses pinned official releases for USB Loader GX, Snes9x GX, FCE Ultra GX and Visual Boy Advance GX; the remaining five use Open Shop Channel. The approved next architecture prioritizes official developer sources with reviewed OSC fallback; this migration is not yet implemented. Arcade expansion is research only and is not included in this release.
 
 ## Third-party licensing
 

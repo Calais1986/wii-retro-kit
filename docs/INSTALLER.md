@@ -1,28 +1,36 @@
-# Installer v0.4.3
+# Installer reference — v0.5.3
 
-## Architecture
+For first-time users, read the [complete tutorial](USER-GUIDE.md). For system design and pending source migration, see [architecture](ARCHITECTURE.md).
 
-The installer reads the nine app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v4/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
+## Runtime and commands
 
-The desktop interface uses Python Tkinter; no third-party Python packages are required. The CLI works without Tkinter. It supports creating a ZIP or writing to an existing empty directory. It does not format storage, choose a physical drive automatically, install system software or replace existing files. On write failure, the installer attempts to remove only files and directories it created; interruption or device failure can leave partial output. Always back up an existing SD card.
+Windows ZIP includes official CPython 3.13.17 x64 and matching Tk/Tcl. Linux/macOS requires Python 3.10+ with Tkinter. No external Python packages.
 
-The --local option uses user-provided archives from the upstream directory instead of network downloads. Local inputs receive recorded SHA-256 hashes and ZIP/path checks but no online catalog checksum comparison.
+```sh
+python3 installer.py
+python3 installer.py --zip Wii-Retro-Kit-SD.zip
+python3 installer.py --sd /path/to/empty-sd
+python3 installer.py --local upstream --zip Wii-Retro-Kit-offline.zip
+```
 
-## Offline mode (v0.4.2)
+Windows: use Start-Wii-Retro-Kit.bat with the same arguments. --zip and --sd are mutually exclusive. --local requires one of them. No arguments opens GUI. CLI is strict. The old build_sd.py command is a legacy utility, not the recommended entry point and does not implement full installer recovery.
 
-Select **Use existing ZIP files (offline)**, then either output button. Select the directory containing all nine ZIPs listed in [upstream](../upstream/README.md). No catalog lookup or network download is performed. Filenames are matched case-insensitively; one browser duplicate suffix such as `usbloader_gx (1).zip` is accepted if the exact name is absent. Missing or ambiguous archives are rejected before writing output. Local files receive ZIP/path checks and recorded SHA-256 values, not verified online checksums. Existing destinations are never overwritten.
+## Acquisition and recovery
 
-## Distribution
+Four pinned official GitHub releases (USB Loader GX, Snes9x GX, FCE Ultra GX, VBA GX); five OSC v4 entries. apps.json contains IDs; direct pins are currently in installer.py. Planned upstream-first resolver and consolidated manifest are not yet deployed.
 
-Only our MIT integration code, launcher and documentation are published. All nine homebrew applications are fetched by the user's machine directly from the third-party distributor. Upstream license notices and original archive contents are retained. The installer does not add commercial ROMs or BIOS; upstream archives may include demo assets. The existing binary-release compliance checklist remains applicable if we ever publish a preassembled binary distribution.
+Downloads stream into unique upstream/download-* directories in 1 MiB chunks, are validated and extracted, then removed. Isolated system temporary folders protect the shared stage. User archives remain untouched. Forced interruption can leave installer-owned temporary files.
+
+Offline requires all nine named archives. Match case-insensitively; one unambiguous browser suffix accepted. No network. Manual ZIPs receive structural checks and recorded SHA-256, not verified upstream status.
+
+Online GUI offers Retry, Select local ZIP, Skip application, Cancel build. Invalid local replacements return to recovery. Skip preserves previously completed apps. Cancel and all-skipped produce no completed output. CLI and offline failures are fatal.
+
+## Output
+
+New ZIP or existing empty directory; no formatting, overwrite or console modification. Destination rechecked before publish, best-effort rollback. wii-retro-manifest.json records ID, status, source/input, observed hash, verification flags and boot files or skip reason. Local source URL is a reference, not proof of actual origin. WII-RETRO-README.txt lists omissions and replacements. Shared game directories may exist for skipped apps.
 
 ## Validation
 
-- Local mode tested with the nine supplied real archives: ZIP created and CRC validated.
-- Direct output to an empty test directory produced nine boot.dol files.
-- Nonempty SD target and existing ZIP target were rejected.
-- All nine unit tests passed locally, including the four original archive tests and five installer tests covering a simulated online download, checksum mismatch, FAT path aliases, case collisions and nonempty destinations.
-- Actual OSC network access could not be tested from the development environment because DNS resolution failed.
-- Desktop GUI, physical SD media and Wii hardware behavior remain unverified. Python/Tk availability varies by platform.
+Automated tests cover archive safety, checksum mismatch, retry, offline matching, recovery via replacement/skip/cancel, cleanup and preservation of user ZIPs. Windows GUI construction and fixture builds on all three platforms were tested. Live server checks can fail intermittently; user reported two OSC failures in v0.5.3, exact app IDs unconfirmed. No universal Wii hardware/controller compatibility is claimed.
 
-Use `python -m unittest -v` to run the test suite. Versions 0.4.1 and 0.4.2 passed live download tests on GitHub Actions; v0.4.2 also passed the frozen offline fixture test. Starting with v0.4.3, the Windows entry point is `Start-Wii-Retro-Kit.bat` and Python 3.10+ with Tcl/Tk is required. No standalone executable is distributed. CI tests source directly; hardware and desktop GUI testing remain pending.
+[Release CI](https://github.com/Calais1986/wii-retro-kit/actions/runs/48345914500).

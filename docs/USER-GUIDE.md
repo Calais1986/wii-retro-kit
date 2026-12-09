@@ -56,9 +56,9 @@ The window has two radio buttons and two output buttons.
 
 ### Online — Download automatically
 
-Choose **Download automatically**. The installer fetches the nine applications directly from their upstream sources, checks size and checksum, validates ZIP contents and extracts each into a temporary staging area. Downloaded ZIPs are streamed to subfolders of `upstream/` and removed after extraction or handled errors.
+Choose **Download automatically**. In v0.5.3 the installer uses four pinned official releases and five Open Shop Channel packages, checks size and checksum, validates ZIP contents and extracts each into a temporary staging area. A future upstream-first design is documented separately; it is not required for using this release. Downloaded ZIPs are streamed to subfolders of `upstream/` and removed after extraction or handled errors.
 
-If an application cannot be prepared, a dialog identifies it:
+If an application cannot be prepared, a dialog identifies it. The current release does not automatically switch between official and OSC sources. You can continue without the failing application:
 
 | Button | Action |
 | --- | --- |

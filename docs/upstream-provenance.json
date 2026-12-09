@@ -12,7 +12,10 @@
       "asset_sha256": "83e3fa9e18fd715c9617125d674b4b965eddff2ee8c54f11394c0bbc04a421a2",
       "supplied_dol_sha256": "14137000ec91a09863a390e8d40f545c797d1fb7bf877f58e80d965aa87f085b",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 11160243,
+      "active_in_v0_5_3": true,
+      "integration_status": "active_pinned_official_release"
     },
     {
       "id": "snes9xgx",
@@ -24,7 +27,10 @@
       "asset_sha256": "37e869691c23ef91f3238f174f594c175d42db6c14e88a11dc90dcd4e275668b",
       "supplied_dol_sha256": "78d984a6b7720bc84b2483d6aede02838b9b369fb78202bf30b7b58298e0a40a",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 3084123,
+      "active_in_v0_5_3": true,
+      "integration_status": "active_pinned_official_release"
     },
     {
       "id": "fceugx",
@@ -36,7 +42,10 @@
       "asset_sha256": "8a1d18d4cac6366b52ce4145c9e34c9b81617632f20afd1f2c91b4abbe58398a",
       "supplied_dol_sha256": "35b0e49e5e2e961ebae46c7fddf7c8ec95e3219da5ab576beee98d056d8c937c",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 2891463,
+      "active_in_v0_5_3": true,
+      "integration_status": "active_pinned_official_release"
     },
     {
       "id": "vbagx",
@@ -48,7 +57,10 @@
       "asset_sha256": "3fa544c75545f42e3a9e2bb884330d59e4ba04bab6df6f0ec3f543298223c729",
       "supplied_dol_sha256": "b7d74d3459cb5583a45cacb1b16c98fb43d11eff1590940ba742f41b24c757e3",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 3730736,
+      "active_in_v0_5_3": true,
+      "integration_status": "active_pinned_official_release"
     },
     {
       "id": "not64",
@@ -60,7 +72,10 @@
       "asset_sha256": "168f32b9fd659cae1bdca218afc6fdb4050fb73737c0e05954d3c1c757e68560",
       "supplied_dol_sha256": "d474fb72b5c211656805c1a83f508a1cd4814ee5e432e71f295640425390868a",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 1833093,
+      "active_in_v0_5_3": false,
+      "integration_status": "candidate_pending_layout_validation"
     },
     {
       "id": "WiiStation",
@@ -72,7 +87,10 @@
       "asset_sha256": null,
       "supplied_dol_sha256": "8ad9ef7d19d7236fef55cbf062fce2d6e573fabf118103c27903df57c49e831f",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "asset_size_bytes": 2970105,
+      "active_in_v0_5_3": false,
+      "integration_status": "candidate_pending_layout_validation"
     }
   ],
   "matched_tracked_binaries": [
@@ -85,7 +103,8 @@
       "supplied_dol_sha256": "d56e3bda5235dc6ccfd90321a482b00b89fe6e2524933cc19458bda50c42b31e",
       "binary_match_verified": true,
       "corresponding_source_complete": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "integration_status": "candidate_pending_file_set_layout"
     },
     {
       "id": "genplus-gx",
@@ -96,7 +115,8 @@
       "supplied_dol_sha256": "38fc68a594de1707fbc047247c5944ae5113ed136baea7530f1909775b128073",
       "binary_match_verified": true,
       "corresponding_source_complete": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "integration_status": "candidate_pending_file_set_layout"
     }
   ],
   "unresolved": [
@@ -106,7 +126,27 @@
       "archive": "https://hbbarchive.oscwii.org/homebrew_browser_v0.3.9e.zip",
       "supplied_dol_sha256": "4ef977fdd4d980ab51d24e45e9735665afd5cdd990d1aa4cc0d73721dcf53e4e",
       "binary_match_verified": false,
-      "redistribution_cleared": false
+      "redistribution_cleared": false,
+      "integration_status": "candidate_pending_digest_and_layout"
     }
-  ]
+  ],
+  "current_release": "v0.5.3",
+  "scope_note": "Historical supplied-archive evidence retained. Current installer pins four official ZIPs; five remaining apps use OSC. Candidate records do not prove deployment, source completeness or redistribution clearance.",
+  "current_download_strategy": {
+    "official_pinned": [
+      "usbloader_gx",
+      "snes9xgx",
+      "fceugx",
+      "vbagx"
+    ],
+    "osc_catalog": [
+      "homebrew_browser",
+      "genplus-gx",
+      "Nintendont",
+      "not64",
+      "WiiStation"
+    ],
+    "target": "official primary, reviewed OSC fallback; migration pending",
+    "catalog": "https://hbb1.oscwii.org/api/v4/contents"
+  }
 }

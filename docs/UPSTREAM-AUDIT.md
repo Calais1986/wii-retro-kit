@@ -1,5 +1,7 @@
 # Upstream package audit — 2026-12-09
 
+> **Historical evidence:** this audit concerns the nine supplied OSC archives for the v0.3.0 personal build, not every archive downloaded by v0.5.3. The current desktop installer is published in two platform ZIPs; Wii binary redistribution remains uncleared. See [architecture](ARCHITECTURE.md), [distribution policy](DISTRIBUTION.md) and [provenance](upstream-provenance.json).
+
 Status: first complete personal SD build assembled from nine user-supplied Open Shop Channel archives. Binary redistribution approval remains pending. Version strings below are read from the supplied meta.xml files; they are not independent proof of upstream authenticity or exact source revisions.
 
 | Archive | Reported version | SHA-256 |
@@ -41,7 +43,7 @@ Candidate upstream references:
 - https://github.com/ekeeke/Genesis-Plus-GX
 - https://github.com/saulfabregwiivc/WiiStation
 
-Keep the public repository source-only until redistribution obligations, source access, version identity and assets are resolved. See [distribution policy](DISTRIBUTION.md).
+Keep Wii application binaries and preassembled SD packages out of public distribution until redistribution obligations, source access, version identity and assets are resolved. See [distribution policy](DISTRIBUTION.md).
 
 ## Next steps
 

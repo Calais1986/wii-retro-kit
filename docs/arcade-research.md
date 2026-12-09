@@ -1,6 +1,6 @@
 # Arcade expansion — archived research (not included)
 
-Four proposed OSC packages were investigated in a historical development branch. They are not included in the current release. The existing download/size/checksum/path validation applies to them. No commercial ROMs, BIOS or firmware are intentionally added; upstream archives can contain sample assets or optional gamepacks. Do not select or distribute a gamepack without verifying its licensing. No system IOS changes.
+Four proposed OSC packages were investigated in a historical development branch. They are not included in the current release. These historical OSC candidates are not validated by the active installer. Future integration must follow the official-source-first policy in [ARCHITECTURE.md](ARCHITECTURE.md), with explicit fallback, source/layout review and tests. No commercial ROMs, BIOS or firmware are intentionally added; upstream archives can contain sample assets or optional gamepacks. Do not select or distribute a gamepack without verifying its licensing. No system IOS changes.
 
 | App | Target | Upstream OSC version | Controller documentation |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Four proposed OSC packages were investigated in a historical development branch.
 The 2026-12-09 catalog pages show Classic Controller support, not specific SNES Mini peripheral testing. DS3 USB support is unconfirmed for all four. MAME4Wii may need ROMs matching its old MAME version; no individual game is promised compatible. BlueMSX creates its MSX folder on first start; optional gamepacks are not part of this integration.
 
 ## RetroArch (pending)
-Official [platform downloads](https://www.retroarch.com/platforms.html) and [Wii port](https://wiibrew.org/wiki/RetroArch_Wii) describe arcade cores. No confirmed OSC slug, archive format or verified download endpoint has been integrated. Need inspect the actual Wii archive and core list, support its format in both installers and verify license notices. USB HID support has had [regressions](https://github.com/libretro/RetroArch/issues/7015); don't promise DS3 support.
+Official [platform downloads](https://www.retroarch.com/platforms.html) and [Wii port](https://wiibrew.org/wiki/RetroArch_Wii) describe arcade cores. No confirmed OSC slug, archive format or verified download endpoint has been integrated. Need inspect the actual Wii archive and core list, support its format in the shared installer and verify license notices. USB HID support has had [regressions](https://github.com/libretro/RetroArch/issues/7015); don't promise DS3 support.
 
 ## Controller checks on Wii
 - Nintendont: [USB HID support](https://github.com/FIX94/Nintendont), use a genuine DS3 with a data-capable USB cable and press PS. Native Control off if appropriate. Existing built-in mappings first; do not overwrite configs blindly.
@@ -22,4 +22,4 @@ Official [platform downloads](https://www.retroarch.com/platforms.html) and [Wii
 - Do not claim hardware validation from CI.
 
 ## Free ROMs (pending)
-Official MAME free ROMs: https://www.mamedev.org/roms/. Check game-specific permission, user acceptance and ROM-set compatibility before adding any optional download. No ROM manifest integrated yet.
+Official MAME free ROMs: https://www.mamedev.org/roms/. Check game-specific permission, user acceptance and ROM-set compatibility before adding any optional download. No ROM manifest integrated yet. This research is deferred until the nine-app installer is stable.

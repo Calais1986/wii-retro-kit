@@ -1,5 +1,7 @@
 # Redistribution investigation — 2026-12-09
 
+> **Historical evidence:** this audit concerns the nine supplied OSC archives for the v0.3.0 personal build, not every archive downloaded by v0.5.3. The current desktop installer is published in two platform ZIPs; Wii binary redistribution remains uncleared. See [architecture](ARCHITECTURE.md), [distribution policy](DISTRIBUTION.md) and [provenance](upstream-provenance.json).
+
 Scope: the nine exact OSC ZIPs supplied for the personal v0.3.0 build. This is a technical licensing audit, not a legal opinion or a release authorization.
 
 ## Evidence obtained
@@ -28,6 +30,6 @@ Verbatim upstream reference copies are preserved in [licenses/reference](../lice
 
 ## Decision
 
-No supplied archive is yet approved for public binary redistribution. The public source-only builder remains the recommended distribution method while the evidence gaps persist. It can assemble all nine applications locally; no need to change the target systems. Do not publish the supplied binary collection or a public CI artifact containing it until the release checklist is satisfied.
+No supplied archive is yet approved for public binary redistribution. The public desktop installer with local SD assembly remains the recommended distribution method while the evidence gaps persist. It can assemble all nine applications locally; no need to change the target systems. Do not publish the supplied binary collection or a public CI artifact containing it until the release checklist is satisfied.
 
 For GPL obligations, consult the actual [GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html), [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html) and [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html). A tag, license copy or disclaimer alone does not demonstrate complete corresponding source. A source tree containing an identical tracked binary is not in itself proof of a reproducible build.

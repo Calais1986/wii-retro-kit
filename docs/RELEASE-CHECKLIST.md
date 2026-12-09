@@ -1,6 +1,25 @@
-# Public binary release checklist
+# Release checklist
 
-Status: **NOT CLEARED** (2026-12-09). The v0.3.0 personal test package is not a public release. The public source-only project may be used with locally acquired upstream archives.
+## A. Desktop installer — next release
+
+Current published version: v0.5.3. Complete for the next version, not for docs-only edits.
+
+- [ ] Scope frozen; architecture and version documented; one shared installer.
+- [ ] Exact upstream sources, versions, digests and layout mappings reviewed.
+- [ ] Unit tests pass: integrity, archive paths, offline, retry/replacement/skip/cancel and cleanup.
+- [ ] Offline fixture passes on Windows, Linux and macOS.
+- [ ] Windows bundled runtime and GUI smoke test pass; official runtime checksum and notices included.
+- [ ] Live source diagnostics reviewed per app; failures disclosed and recovery tested.
+- [ ] User and physical Wii/controller tests recorded separately; CI is not hardware validation.
+- [ ] Windows ZIP contains BAT/runtime; Linux/macOS ZIP contains neither.
+- [ ] No Wii program archives, personal SD packages, commercial games or BIOS in release assets.
+- [ ] README overview, separate tutorial and architecture match deployed behavior.
+- [ ] Publish one version with two named ZIPs; verify links before retiring older public release pages.
+- [ ] Main remains the only permanent branch; preserve history in tags.
+
+## B. Separate Wii binary redistribution gate
+
+Status: **NOT CLEARED** (2026-12-09). The v0.3.0 personal test package is not a public release. The current desktop installer may be used with locally acquired or direct upstream archives. This gate concerns preassembled Wii application binaries, not the published desktop installer.
 
 For each of the nine applications:
 
@@ -25,4 +44,4 @@ Package-wide:
 - [ ] Include complete release-specific notices, license texts and source access information.
 - [ ] Approve the release contents before publishing binaries, including GitHub Releases and public CI artifacts.
 
-No disclaimer, checksum, private repository, or free price replaces permission or license compliance. Use a source-only publication and local build while this gate is incomplete. See [notices](../THIRD_PARTY_NOTICES.md) and [audit](UPSTREAM-AUDIT.md).
+No disclaimer, checksum, private repository, or free price replaces permission or license compliance. Use the current desktop installer and local SD assembly while this gate is incomplete. See [notices](../THIRD_PARTY_NOTICES.md) and [audit](UPSTREAM-AUDIT.md).
