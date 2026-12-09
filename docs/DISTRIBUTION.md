@@ -10,4 +10,4 @@ No commercial games, BIOS, Nintendo firmware, cIOS or FAKEMOTE are intentionally
 
 Public redistribution of preassembled Wii application packages is NOT CLEARED. A personal build, MIT integration license, checksum, free price or disclaimer does not relicense third-party software. Before any such distribution, review every exact version, license, corresponding source availability, component notices, noncommercial restrictions and bundled graphics/music/demo/data assets. Obtain permission or exclude unresolved components.
 
-See [release checklist](RELEASE-CHECKLIST.md), [redistribution review](REDISTRIBUTION-REVIEW.md), [historical audit](UPSTREAM-AUDIT.md), [third-party notices](../THIRD_PARTY_NOTICES.md) and [license records](../licenses/README.md). No comprehensive legal clearance is claimed.
+See [third-party notices](../THIRD_PARTY_NOTICES.md) and [license records](../licenses/README.md). No comprehensive legal clearance is claimed.
