@@ -1,7 +1,8 @@
-import sys
 #!/usr/bin/env python3
 """Wii Retro Kit Installer — MIT; downloads and assembles locally."""
 import argparse
+import sys
+import time
 import hashlib
 import io
 import json
@@ -17,7 +18,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.3'
+VERSION = '0.4.5-portable-test'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -28,7 +29,7 @@ def download(url, limit):
         return u.scheme == 'https' and u.hostname == HOST and not u.username and not u.password and u.port in (None, 443)
     if not trusted(url):
         raise ValueError('Unexpected download URL: ' + url)
-    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION})
+    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Accept-Encoding': 'identity'})
     with urllib.request.urlopen(request, timeout=60) as response:
         if not trusted(response.geturl()):
             raise ValueError('Unexpected redirect')
@@ -51,6 +52,38 @@ def archive_asset(index, app):
     if not isinstance(asset, dict) or not all(k in asset for k in ('url', 'hash', 'size')):
         raise ValueError('OSC v4 catalog has no complete archive metadata for ' + app['id'])
     return asset
+
+
+def verified_download(app, index, progress=print):
+    """Retry stale catalog/archive pairs without accepting unverified bytes."""
+    for attempt in range(1, 5):
+        if attempt > 1:
+            time.sleep(attempt - 1)
+            index = catalog()
+        asset = archive_asset(index, app)
+        url = asset['url']
+        expected = str(asset['hash']).strip().lower()
+        method = {32: 'md5', 64: 'sha256'}.get(len(expected))
+        if not method or not re.fullmatch(r'[0-9a-f]+', expected):
+            raise ValueError('Invalid OSC checksum metadata')
+        size = int(asset['size'])
+        if not 0 < size <= LIMIT:
+            raise ValueError('Invalid OSC archive size')
+        try:
+            data = download(url, LIMIT)
+        except (OSError, TimeoutError) as exc:
+            detail = 'Download failed: ' + str(exc)
+        else:
+            actual = hashlib.new(method, data).hexdigest()
+            if len(data) == size and actual == expected:
+                return data, url
+            detail = (f'OSC archive size/checksum mismatch: expected {size} bytes, '
+                      f'received {len(data)} bytes; expected {method} {expected}, got {actual}')
+        progress(f'{app["name"]}: {detail} (attempt {attempt}/4)')
+        if attempt < 4:
+            progress('Refreshing OSC catalog and retrying download...')
+    raise ValueError(detail + '. Upstream verification failed after 4 attempts; no output written. '
+                     'Try again later or use original ZIPs in offline mode.')
 
 
 def validate_paths(data, stage):
@@ -105,13 +138,7 @@ def stage_apps(stage, local=None, progress=print):
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
-                asset = archive_asset(index, app)
-                url = asset['url']
-                data = download(url, LIMIT)
-                expected = asset['hash'].lower()
-                method = {32: 'md5', 64: 'sha256'}.get(len(expected))
-                if not method or hashlib.new(method, data).hexdigest() != expected or len(data) != int(asset['size']):
-                    raise ValueError('OSC archive size/checksum mismatch')
+                data, url = verified_download(app, index, progress)
                 verified = True
             if len(data) > LIMIT:
                 raise ValueError('Archive exceeds size limit')
@@ -245,7 +272,7 @@ def gui():
             log.configure(state='disabled')
             if kind != 'log':
                 busy = False
-                for b in buttons:
+                for b in buttons + choices:
                     b.state(['!disabled'])
                 (messagebox.showerror if kind == 'error' else messagebox.showinfo)('Wii Retro Kit', value)
         root.after(100, poll)

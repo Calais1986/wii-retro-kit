@@ -59,11 +59,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.4.4-portable-test >/dev/null 2>&1; then
+          if gh release view v0.4.5-portable-test >/dev/null 2>&1; then
             echo 'Prerelease already exists; do not silently replace tested files.'
             exit 0
           fi
-          gh release create v0.4.4-portable-test Wii-Retro-Kit-Windows-Portable-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "v0.4.4 portable Windows test" --notes "Based on v0.4.3. Official embedded Python x64 and matching Tk GUI components, no user Python installation. GUI construction and offline build validated on Windows CI. Live download and physical Wii validation are not release gates for this experimental package."
+          gh release create v0.4.5-portable-test Wii-Retro-Kit-Windows-Portable-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "v0.4.5 portable Windows test" --notes "Adds four-attempt download verification with fresh OSC metadata and cache-control headers. Official embedded Python x64 and matching Tk GUI components, no user Python installation. GUI construction and offline build validated on Windows CI. Live download and physical Wii validation are not release gates for this experimental package."
       - name: Test live upstream downloads separately
         shell: pwsh
         continue-on-error: true
