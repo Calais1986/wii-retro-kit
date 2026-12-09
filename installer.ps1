@@ -1,4 +1,4 @@
-# Wii Retro Kit v0.5.0 - MIT. Windows PowerShell 5.1.
+# Wii Retro Kit v0.6.0-dev - MIT. Windows PowerShell 5.1.
 [CmdletBinding()]
 param(
     [ValidateSet('Zip','SD')][string]$Mode,
@@ -33,7 +33,7 @@ function Get-RemoteFile([string]$Url,[string]$Path,[long]$Maximum) {
     $request.AllowAutoRedirect = $false
     $request.Timeout = 60000
     $request.ReadWriteTimeout = 60000
-    $request.UserAgent = 'WiiRetroKit/0.5.0'
+    $request.UserAgent = 'WiiRetroKit/0.6.0-dev'
     $request.CachePolicy = [Net.Cache.RequestCachePolicy]::new([Net.Cache.RequestCacheLevel]::NoCacheNoStore)
     $request.Headers['Cache-Control'] = 'no-cache'
     $response = $request.GetResponse()
@@ -246,7 +246,7 @@ function Show-Installer([switch]$SmokeTest) {
     Add-Type -AssemblyName System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
     $form = [Windows.Forms.Form]::new()
-    $form.Text = 'Wii Retro Kit 0.5.0'
+    $form.Text = 'Wii Retro Kit 0.6.0-dev'
     $form.StartPosition = 'CenterScreen'
     $form.ClientSize = [Drawing.Size]::new(700,490)
     $form.FormBorderStyle = 'FixedDialog'
@@ -262,7 +262,7 @@ function Show-Installer([switch]$SmokeTest) {
     $title.Text = 'Prepare your Wii SD card'
     $title.Font = [Drawing.Font]::new('Segoe UI',19,[Drawing.FontStyle]::Bold)
     $subtitle = Place ([Windows.Forms.Label]::new()) 22 58 656 28
-    $subtitle.Text = '9 homebrew applications | 14 target systems | No Python required'
+    $subtitle.Text = '13 homebrew applications | Arcade and classic systems | No Python required'
     $group = Place ([Windows.Forms.GroupBox]::new()) 20 93 660 122
     $group.Text = 'Application source'
     $online = [Windows.Forms.RadioButton]::new()
@@ -291,7 +291,7 @@ function Show-Installer([switch]$SmokeTest) {
     $browse.Add_Click({
         $dialog = [Windows.Forms.FolderBrowserDialog]::new()
         try {
-            $dialog.Description = 'Select the folder containing the nine original ZIP files'
+            $dialog.Description = 'Select the folder containing the 13 original ZIP files'
             if ($dialog.ShowDialog($form) -eq 'OK') { $folder.Text = $dialog.SelectedPath }
         } finally { $dialog.Dispose() }
     })
@@ -301,7 +301,7 @@ function Show-Installer([switch]$SmokeTest) {
     $zipButton.Text = 'Create ZIP'
     $bar = Place ([Windows.Forms.ProgressBar]::new()) 20 286 660 20
     $bar.Minimum = 0
-    $bar.Maximum = 9
+    $bar.Maximum = $Apps.Count
     $status = Place ([Windows.Forms.Label]::new()) 20 313 660 25
     $status.Text = 'Ready'
     $log = Place ([Windows.Forms.TextBox]::new()) 20 343 660 104
@@ -320,7 +320,7 @@ function Show-Installer([switch]$SmokeTest) {
         if ($offline.Checked) {
             $localPath = $folder.Text.Trim()
             if (-not [IO.Directory]::Exists($localPath)) {
-                [void][Windows.Forms.MessageBox]::Show($form,'Select the folder containing your nine ZIP files.','Wii Retro Kit')
+                [void][Windows.Forms.MessageBox]::Show($form,'Select the folder containing your 13 ZIP files.','Wii Retro Kit')
                 return
             }
         }
@@ -387,8 +387,8 @@ function Show-Installer([switch]$SmokeTest) {
                 $log.Text = $content
                 $log.SelectionStart = $log.TextLength
                 $log.ScrollToCaret()
-                $matches = [regex]::Matches($content,'(?m)^\[(\d+)/9\]')
-                if ($matches.Count) { $bar.Value = [Math]::Min(8,[int]$matches[$matches.Count-1].Groups[1].Value-1) }
+                $matches = [regex]::Matches($content,'(?m)^\[(\d+)/\d+\]')
+                if ($matches.Count) { $bar.Value = [Math]::Min($Apps.Count-1,[int]$matches[$matches.Count-1].Groups[1].Value-1) }
                 $lines = @($content -split '\r?\n' | Where-Object { $_ })
                 if ($lines.Count) { $status.Text = $lines[$lines.Count-1] }
             }
@@ -405,7 +405,7 @@ function Show-Installer([switch]$SmokeTest) {
             $sdButton.Enabled = $true
             $zipButton.Enabled = $true
             if ($code -eq 0) {
-                $bar.Value = 9
+                $bar.Value = $Apps.Count
                 $status.Text = 'Completed successfully'
                 [void][Windows.Forms.MessageBox]::Show($form,'Package ready. Safely eject your SD before removing it.','Wii Retro Kit','OK','Information')
             } else {

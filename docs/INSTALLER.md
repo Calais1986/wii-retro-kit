@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The installer reads the nine app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v4/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
+The installer reads the app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v4/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
 
 The desktop interface uses Python Tkinter; no third-party Python packages are required. The CLI works without Tkinter. It supports creating a ZIP or writing to an existing empty directory. It does not format storage, choose a physical drive automatically, install system software or replace existing files. On write failure, the installer attempts to remove only files and directories it created; interruption or device failure can leave partial output. Always back up an existing SD card.
 
@@ -10,11 +10,11 @@ The --local option uses user-provided archives from the upstream directory inste
 
 ## Offline mode (v0.4.2)
 
-Select **Use existing ZIP files (offline)**, then either output button. Select the directory containing all nine ZIPs listed in [upstream](../upstream/README.md). No catalog lookup or network download is performed. Filenames are matched case-insensitively; one browser duplicate suffix such as `usbloader_gx (1).zip` is accepted if the exact name is absent. Missing or ambiguous archives are rejected before writing output. Local files receive ZIP/path checks and recorded SHA-256 values, not verified online checksums. Existing destinations are never overwritten.
+Select **Use existing ZIP files (offline)**, then either output button. Select the directory containing all 13 ZIPs listed in [upstream](../upstream/README.md). No catalog lookup or network download is performed. Filenames are matched case-insensitively; one browser duplicate suffix such as `usbloader_gx (1).zip` is accepted if the exact name is absent. Missing or ambiguous archives are rejected before writing output. Local files receive ZIP/path checks and recorded SHA-256 values, not verified online checksums. Existing destinations are never overwritten.
 
 ## Distribution
 
-Only our MIT integration code, launcher and documentation are published. All nine homebrew applications are fetched by the user's machine directly from the third-party distributor. Upstream license notices and original archive contents are retained. The installer does not add commercial ROMs or BIOS; upstream archives may include demo assets. The existing binary-release compliance checklist remains applicable if we ever publish a preassembled binary distribution.
+Only our MIT integration code, launcher and documentation are published. All selected homebrew applications are fetched by the user's machine directly from the third-party distributor. Upstream license notices and original archive contents are retained. The installer does not add commercial ROMs or BIOS; upstream archives may include demo assets. The existing binary-release compliance checklist remains applicable if we ever publish a preassembled binary distribution.
 
 ## Validation
 

@@ -4,7 +4,7 @@ Windows 10/11 with built-in Windows PowerShell 5.1 and .NET Framework. No Python
 
 1. Extract the Windows release ZIP.
 2. Double-click Start-Wii-Retro-Kit.bat.
-3. In the Windows Forms window choose **Download automatically** or **Use existing ZIP files (offline)**. Browse to your folder with the nine ZIPs if offline (see [upstream list](../upstream/README.md)).
+3. In the Windows Forms window choose **Download automatically** or **Use existing ZIP files (offline)**. Browse to your folder with the 13 ZIPs if offline (see [upstream list](../upstream/README.md)).
 4. Click **Create ZIP** or **Prepare SD card**. Choose the destination, confirm and follow the progress log. The worker runs without blocking the interface.
 5. Extract the resulting ZIP to the root of a FAT32 SD, if applicable. Safely eject and open Homebrew Channel on the Wii.
 

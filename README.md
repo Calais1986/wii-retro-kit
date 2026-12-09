@@ -1,4 +1,4 @@
-# Wii Retro Kit — v0.5.0
+# Wii Retro Kit — v0.6.0 arcade expansion (development)
 
 **Download. Prepare. Play.**
 
@@ -10,6 +10,8 @@
 [All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#quick-start)
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
+
+> **Branch status:** Four additional OSC apps are in the development manifest. RetroArch integration and hardware testing are pending. This branch is not a public release.
 
 > **Development status:** v0.5.0 separates the Windows native graphical installer from the existing Python installer for Linux/macOS. Release assets are generated only after automated tests pass. Hardware testing remains pending.
 
@@ -31,7 +33,7 @@ The launcher uses built-in Windows PowerShell 5.1, not a custom EXE. Windows pol
 3. Run `python3 installer.py`.
 4. Choose online or offline, then SD or ZIP output.
 
-For offline mode, select the directory containing the [nine original archives](upstream/README.md). If creating a ZIP, extract it to the root of a FAT32 SD card. Safely eject the card and open Homebrew Channel.
+For offline mode, select the directory containing the [13 original archives](upstream/README.md). If creating a ZIP, extract it to the root of a FAT32 SD card. Safely eject the card and open Homebrew Channel.
 
 The installer never formats storage or overwrites existing files. If the SD card has hidden system folders or other files, use a fresh folder/ZIP and copy the result after backing up the card. The installer does not install cIOS, WADs, channels or firmware. Checksums help detect corruption, not establish publisher authenticity. The online catalog follows current upstream versions, not the historical audited build.
 
@@ -66,7 +68,7 @@ See the [installer documentation](docs/INSTALLER.md).
 | Sega SG-1000 | Genesis Plus GX | Supported upstream; selected build untested |
 | Sony PlayStation (PS1) | [WiiStation](https://oscwii.org/library/app/WiiStation) | Game-dependent; BIOS may be needed |
 
-[Homebrew Browser](https://oscwii.org/library/app/homebrew_browser) is the ninth application and provides access to additional homebrew. Arcade, Nintendo DS, Saturn and Dreamcast are outside the current package scope.
+[Homebrew Browser](https://oscwii.org/library/app/homebrew_browser) is the ninth application and provides access to additional homebrew. Arcade, Atari 2600, MSX and additional Mednafen systems are being added in this development branch. See [arcade expansion](docs/ARCADE.md). Nintendo DS, Saturn and Dreamcast remain outside the scope.
 
 ## User manual
 

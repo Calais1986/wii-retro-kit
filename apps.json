@@ -52,5 +52,29 @@
     "name": "WiiStation",
     "url": "https://hbb1.oscwii.org/api/contents/WiiStation/WiiStation.zip",
     "source": "https://oscwii.org/library/app/WiiStation"
+  },
+  {
+    "id": "mame4wii",
+    "name": "MAME4Wii",
+    "url": "https://hbb1.oscwii.org/api/contents/mame4wii/mame4wii.zip",
+    "source": "https://oscwii.org/library/app/mame4wii"
+  },
+  {
+    "id": "wiimednafen",
+    "name": "WiiMednafen",
+    "url": "https://hbb1.oscwii.org/api/contents/wiimednafen/wiimednafen.zip",
+    "source": "https://oscwii.org/library/app/wiimednafen"
+  },
+  {
+    "id": "wii2600",
+    "name": "Wii2600",
+    "url": "https://hbb1.oscwii.org/api/contents/wii2600/wii2600.zip",
+    "source": "https://oscwii.org/library/app/wii2600"
+  },
+  {
+    "id": "bluemsx-wii",
+    "name": "BlueMSX-Wii",
+    "url": "https://hbb1.oscwii.org/api/contents/bluemsx-wii/bluemsx-wii.zip",
+    "source": "https://oscwii.org/library/app/bluemsx-wii"
   }
 ]

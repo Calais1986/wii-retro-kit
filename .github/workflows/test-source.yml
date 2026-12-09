@@ -1,7 +1,7 @@
 name: Test and release platform installers
 on:
   push:
-    branches: [main]
+    branches: [feature/arcade-v0.6.0]
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
           $sd = Join-Path $env:RUNNER_TEMP 'test-sd'
           New-Item -ItemType Directory $sd | Out-Null
           & ./Start-Wii-Retro-Kit.bat -Mode SD -Destination $sd -Local $folder
-          if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem $sd -Filter boot.dol -Recurse).Count -ne 9) { throw 'Offline SD failed' }
+          if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem $sd -Filter boot.dol -Recurse).Count -ne 13) { throw 'Offline SD failed' }
           & ./Start-Wii-Retro-Kit.bat -Mode SD -Destination $sd -Local $folder
           if ($LASTEXITCODE -eq 0) { throw 'Nonempty SD unexpectedly accepted' }
           $online = Join-Path $env:RUNNER_TEMP 'online.zip'
@@ -50,10 +50,10 @@ jobs:
           foreach ($file in @($offline,$online)) {
             $z = [IO.Compression.ZipFile]::OpenRead($file)
             try {
-              if (@($z.Entries | Where-Object { $_.FullName -match '^apps/[^/]+/boot\.(dol|elf)$' }).Count -lt 9) { throw 'Missing boot files' }
+              if (@($z.Entries | Where-Object { $_.FullName -match '^apps/[^/]+/boot\.(dol|elf)$' }).Count -lt 13) { throw 'Missing boot files' }
               $reader = New-Object IO.StreamReader($z.GetEntry('wii-retro-manifest.json').Open())
               try { $m = @(($reader.ReadToEnd() | ConvertFrom-Json)) } finally { $reader.Dispose() }
-              if ($m.Count -ne 9) { throw 'Invalid manifest count' }
+              if ($m.Count -ne 13) { throw 'Invalid manifest count' }
               $expected = $file -eq $online
               foreach ($a in $m) { if ($a.osc_checksum_verified -ne $expected) { throw 'Unexpected verification status' } }
             } finally { $z.Dispose() }
@@ -77,23 +77,4 @@ jobs:
           python packaging/test_offline_fixture.py "$RUNNER_TEMP/fixture"
           python installer.py --local "$RUNNER_TEMP/fixture" --zip "$RUNNER_TEMP/offline.zip"
           python installer.py --zip "$RUNNER_TEMP/online.zip"
-          python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'online.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)"
-  release:
-    needs: [windows, python]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Package only source and documentation
-        run: |
-          set -euo pipefail
-          git archive --format=zip -o Wii-Retro-Kit-Windows.zip HEAD Start-Wii-Retro-Kit.bat installer.ps1 apps.json README.md LICENSE DISCLAIMER.md THIRD_PARTY_NOTICES.md docs licenses upstream
-          git archive --format=zip -o Wii-Retro-Kit-Linux-macOS.zip HEAD installer.py build_sd.py apps.json README.md LICENSE DISCLAIMER.md THIRD_PARTY_NOTICES.md docs licenses upstream examples
-          sha256sum Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip > SHA256SUMS.txt
-          if ! gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release create v0.5.0 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.0 — Windows shell / Linux and macOS Python" --notes "Windows: BAT + native Windows Forms GUI, no Python. Linux/macOS: Python installer. Online and offline modes. Automated tests passed; Wii hardware testing pending. No third-party application binaries included."
-          fi
+          python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'online.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==13 and all(a['osc_checksum_verified'] for a in m)"

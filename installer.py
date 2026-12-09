@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.5.0'
+VERSION = '0.6.0-dev'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -74,7 +74,7 @@ def validate_paths(data, stage):
 def local_archives(folder):
     """Match the manifest names, also accepting a single browser duplicate suffix."""
     if not folder.is_dir():
-        raise ValueError('Select the folder containing the nine original ZIP files.')
+        raise ValueError('Select the folder containing the 13 original ZIP files.')
     files = [p for p in folder.iterdir() if p.is_file() and not p.is_symlink()]
     result, errors = {}, []
     for app in APPS:
@@ -191,7 +191,7 @@ def gui():
     frame = ttk.Frame(root, padding=20)
     frame.grid()
     ttk.Label(frame, text='Prepare your Wii SD card', font=('TkDefaultFont', 15, 'bold')).grid(sticky='w')
-    ttk.Label(frame, text='Nine homebrew apps. Download or reuse your ZIP files.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
+    ttk.Label(frame, text='13 homebrew apps. Download or reuse your ZIP files.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
     source = tk.StringVar(value='online')
     source_box = ttk.LabelFrame(frame, text='Application source', padding=8)
     source_box.grid(row=2, column=0, columnspan=2, sticky='ew')
@@ -209,7 +209,7 @@ def gui():
             return
         local = None
         if source.get() == 'local':
-            folder = filedialog.askdirectory(title='Choose folder containing the nine original ZIP files')
+            folder = filedialog.askdirectory(title='Choose folder containing the 13 original ZIP files')
             if not folder:
                 return
             local = Path(folder)
