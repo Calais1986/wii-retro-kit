@@ -91,8 +91,8 @@ jobs:
       - name: Publish one release with two downloads
         run: |
           set -euo pipefail
-          if gh release view v0.5.1 >/dev/null 2>&1; then
+          if gh release view v0.5.2 >/dev/null 2>&1; then
             echo 'Release exists; do not overwrite.'
             exit 0
           fi
-          gh release create v0.5.1 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.1" --notes "Windows 64-bit: extract and double-click Start-Wii-Retro-Kit.bat. Linux/macOS: extract and run python3 installer.py (Python 3.10+ with Tk). Nine applications, online/offline builds. Automated Windows GUI, offline and live download checks passed on Windows/Linux/macOS; physical Wii testing pending."
+          gh release create v0.5.2 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.2" --notes "Windows 64-bit: extract and double-click Start-Wii-Retro-Kit.bat. Linux/macOS: extract and run python3 installer.py (Python 3.10+ with Tk). Nine applications, online/offline builds, per-app recovery with local ZIP/skip/retry/cancel. Automated Windows GUI, offline and live download checks passed on Windows/Linux/macOS; physical Wii testing pending."

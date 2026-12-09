@@ -53,7 +53,7 @@ No commercial ROMs, BIOS or firmware are intentionally added. Use only games you
 
 ## Help
 
-- **Download error:** The installer checks upstream archive sizes and hashes. If a server supplies inconsistent files, no completed package is written. Retry or use [offline ZIPs](upstream/README.md).
+- **Download error:** The installer checks upstream archive sizes and hashes. If one application fails, choose **Retry**, **Select local ZIP**, **Skip application**, or **Cancel build**. A local ZIP must be from a source you trust; it is checked structurally but not verified against upstream. Skipped applications are listed at the end and in the output manifest. The other apps are retained.
 - **SD card not empty:** Create a ZIP instead; back up and copy its contents manually.
 - **Game or controller not detected:** Check the [user guide](docs/USER-GUIDE.md).
 - [Report a problem](https://github.com/Calais1986/wii-retro-kit/issues)

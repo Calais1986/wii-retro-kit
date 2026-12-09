@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.5.1'
+VERSION = '0.5.2'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -126,7 +126,7 @@ def verified_download(app, index, progress=print):
         if attempt < 4:
             progress('Refreshing OSC catalog and retrying download...')
     raise ValueError(detail + '. Upstream verification failed after 4 attempts; no output written. '
-                     'Try again later or use original ZIPs in offline mode.')
+                     'Retry, select a trusted local ZIP or skip the application.')
 
 
 def validate_paths(data, stage):
@@ -167,42 +167,97 @@ def local_archives(folder):
     return result
 
 
-def stage_apps(stage, local=None, progress=print):
+def read_local(path):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Select a regular ZIP file')
+    with path.open('rb') as f:
+        return f.read(LIMIT + 1)
+
+
+def stage_apps(stage, local=None, progress=print, recover=None):
+    """Recover acquisition/validation failures per app; never publish partial writes."""
     stage.mkdir()
-    index = catalog() if local is None else None
+    index = None
     archives = local_archives(local) if local is not None else None
     progress('Source: local ZIP files (offline)' if archives is not None else 'Source: verified upstream downloads (online)')
-    report = []
+    report, skipped, manual = [], [], []
     for i, app in enumerate(APPS, 1):
         progress(f'[{i}/{len(APPS)}] {app["name"]}')
-        try:
-            if local is not None:
-                with archives[app['id']].open('rb') as f:
-                    data = f.read(LIMIT + 1)
-                url, verified = app['url'], False
-            else:
-                if app['id'].casefold() in OFFICIAL_RELEASES:
+        replacement = None
+        while True:
+            try:
+                local_file = replacement or (archives[app['id']] if archives is not None else None)
+                osc_verified = upstream_verified = False
+                if local_file is not None:
+                    data = read_local(local_file)
+                    url = app['url']
+                    source = local_file.name
+                elif app['id'].casefold() in OFFICIAL_RELEASES:
                     app_id = app['id'].casefold()
-                    progress(app['name'] + ': official release (pinned SHA-256)')
                     data, url = official_release(app_id), OFFICIAL_RELEASES[app_id][0]
-                    verified = False
+                    upstream_verified = True
+                    source = 'Official release'
                 else:
+                    if index is None:
+                        index = catalog()
                     data, url = verified_download(app, index, progress)
-                    verified = True
-            if len(data) > LIMIT:
-                raise ValueError('Archive exceeds size limit')
-            validate_paths(data, stage)
-            boots = unpack(data, stage)
-            report.append({'id': app['id'], 'url': url, 'sha256': hashlib.sha256(data).hexdigest(),
-                           'osc_checksum_verified': verified, 'upstream_checksum_verified': verified or (local is None and url in {item[0] for item in OFFICIAL_RELEASES.values()}), 'input': archives[app['id']].name if archives is not None else ('OSC download' if verified else 'Official release'), 'boot_files': boots})
-        except Exception as exc:
-            raise RuntimeError(f'{app["name"]}: {exc}') from exc
+                    osc_verified = upstream_verified = True
+                    source = 'OSC download'
+                if len(data) > LIMIT:
+                    raise ValueError('Archive exceeds size limit')
+                validate_paths(data, stage)
+                # Fully read and CRC-check the archive in isolation before merging.
+                with tempfile.TemporaryDirectory() as work:
+                    candidate = Path(work)
+                    boots = unpack(data, candidate)
+                    for path in candidate.rglob('*'):
+                        dest = stage / path.relative_to(candidate)
+                        if dest.exists() and (path.is_dir() != dest.is_dir() or
+                            (path.is_file() and path.read_bytes() != dest.read_bytes())):
+                            raise ValueError('Conflicting file: ' + str(path.relative_to(candidate)))
+                break
+            except Exception as exc:
+                if recover is None or archives is not None:
+                    raise RuntimeError(f'{app["name"]}: {exc}') from exc
+                action, path = recover(app, str(exc))
+                if action == 'skip':
+                    skipped.append(app['name'])
+                    report.append({'id': app['id'], 'status': 'skipped', 'reason': str(exc),
+                                   'osc_checksum_verified': False, 'upstream_checksum_verified': False})
+                    progress('Skipped: ' + app['name'])
+                    break
+                if action == 'local' and path is not None:
+                    replacement = Path(path)
+                    progress('Using user-selected ZIP: ' + replacement.name)
+                elif action == 'retry':
+                    replacement = None
+                    index = None
+                    progress('Retrying: ' + app['name'])
+                else:
+                    raise RuntimeError('Cancelled; no output written.') from exc
+        if report and report[-1].get('id') == app['id'] and report[-1].get('status') == 'skipped':
+            continue
+        # A filesystem failure during merge is fatal, not recoverable. The temporary
+        # stage will be discarded, so no incomplete application reaches the output.
+        boots = unpack(data, stage)
+        if replacement is not None:
+            manual.append(app['name'])
+        report.append({'id': app['id'], 'status': 'included', 'url': url,
+                       'sha256': hashlib.sha256(data).hexdigest(),
+                       'osc_checksum_verified': osc_verified, 'upstream_checksum_verified': upstream_verified,
+                       'input': source, 'boot_files': boots})
+    if len(skipped) == len(APPS):
+        raise RuntimeError('No applications included. No output written.')
     for directory in DIRS + ('genplus/bios',):
         (stage / directory).mkdir(parents=True, exist_ok=True)
     (stage / 'wii-retro-manifest.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     (stage / 'WII-RETRO-README.txt').write_text(
         'Personal SD build. Third-party licenses apply. No commercial games, BIOS or firmware intentionally added. '
-        'Upstream archives may contain demo assets. Configure controllers in each app. No console system modifications by this installer.\n', encoding='utf-8')
+        'Upstream archives may contain demo assets. Configure controllers in each app. No console system modifications by this installer.\n'
+        + 'Skipped: ' + (', '.join(skipped) or 'none') + '\n'
+        + 'Manually supplied (not verified against upstream): ' + (', '.join(manual) or 'none') + '\n',
+        encoding='utf-8')
+    return skipped, manual
 
 
 def check_destination(destination, mode):
@@ -243,14 +298,15 @@ def publish(stage, destination, mode):
         raise
 
 
-def prepare(destination, mode, local=None, progress=print):
+def prepare(destination, mode, local=None, progress=print, recover=None):
     check_destination(destination, mode)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / 'sd'
-        stage_apps(stage, local, progress)
+        result = stage_apps(stage, local, progress, recover)
         progress('All packages staged. Writing output...')
         publish(stage, destination, mode)
     progress('Done: ' + str(destination))
+    return result
 
 
 def gui():
@@ -279,6 +335,41 @@ def gui():
     log.grid(row=3, column=0, columnspan=2, pady=10)
     events = queue.Queue()
     busy = False
+    def recovery_dialog(app, error):
+        dialog = tk.Toplevel(root)
+        dialog.title('Download problem')
+        dialog.transient(root)
+        dialog.resizable(False, False)
+        panel = ttk.Frame(dialog, padding=16)
+        panel.pack(fill='both', expand=True)
+        ttk.Label(panel, text=app['name'] + ' could not be prepared', font=('TkDefaultFont', 12, 'bold')).pack(anchor='w')
+        ttk.Label(panel, text='The download failed verification or could not be opened. You can continue without this application.', wraplength=480).pack(anchor='w', pady=8)
+        ttk.Label(panel, text=error, wraplength=480).pack(anchor='w', pady=8)
+        choice = [('cancel', None)]
+        def finish(action, path=None):
+            choice[0] = (action, path)
+            dialog.destroy()
+        def choose_local():
+            path = filedialog.askopenfilename(parent=dialog, title='Select the original ZIP for ' + app['name'], filetypes=[('ZIP archives', '*.zip')])
+            if path:
+                if messagebox.askyesno('Confirm local ZIP', 'Use this ZIP from your own trusted source? Its contents will be checked, but its upstream checksum will not be verified.', parent=dialog):
+                    finish('local', path)
+        actions = ttk.Frame(panel)
+        actions.pack(fill='x', pady=(8, 0))
+        ttk.Button(actions, text='Retry', command=lambda: finish('retry')).pack(side='left', padx=3)
+        ttk.Button(actions, text='Select local ZIP', command=choose_local).pack(side='left', padx=3)
+        ttk.Button(actions, text='Skip application', command=lambda: finish('skip')).pack(side='left', padx=3)
+        ttk.Button(actions, text='Cancel build', command=lambda: finish('cancel')).pack(side='left', padx=3)
+        dialog.protocol('WM_DELETE_WINDOW', lambda: finish('cancel'))
+        dialog.grab_set()
+        root.wait_window(dialog)
+        return choice[0]
+
+    def ask_recovery(app, error):
+        response = queue.Queue(maxsize=1)
+        events.put(('recover', (app, error, response)))
+        return response.get()
+
     def start(mode):
         nonlocal busy
         if busy:
@@ -306,8 +397,15 @@ def gui():
             b.state(['disabled'])
         def worker():
             try:
-                prepare(destination, mode, local=local, progress=lambda s: events.put(('log', s)))
-                events.put(('done', 'Output ready. Safely eject your SD before removing it.'))
+                skipped, manual = prepare(destination, mode, local=local,
+                    progress=lambda s: events.put(('log', s)), recover=ask_recovery)
+                summary = f'Output ready: {len(APPS) - len(skipped)}/{len(APPS)} applications included.'
+                if skipped:
+                    summary += '\nSkipped: ' + ', '.join(skipped)
+                if manual:
+                    summary += '\nLocal ZIPs (not upstream-verified): ' + ', '.join(manual)
+                summary += '\nSee wii-retro-manifest.json. Safely eject your SD before removing it.'
+                events.put(('done', summary))
             except Exception as e:
                 events.put(('error', str(e)))
         threading.Thread(target=worker, daemon=False).start()
@@ -315,6 +413,13 @@ def gui():
         nonlocal busy
         while not events.empty():
             kind, value = events.get_nowait()
+            if kind == 'recover':
+                app, error, response = value
+                try:
+                    response.put(recovery_dialog(app, error))
+                except Exception:
+                    response.put(('cancel', None))
+                continue
             log.configure(state='normal')
             log.insert('end', value + '\n')
             log.see('end')

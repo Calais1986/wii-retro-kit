@@ -95,6 +95,57 @@ class TestInstaller(unittest.TestCase):
                 installer.prepare(dest, 'zip')
         self.assertFalse(dest.exists())
 
+    def test_skip_failed_app_and_finish(self):
+        import json
+        other = {**self.app, 'id': 'other', 'name': 'Other'}
+        good = {'other': {'assets': {'archive': self.asset}}}
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app, other]), patch.object(installer, 'catalog', return_value=good), patch.object(installer, 'download', return_value=self.data):
+            skipped, manual = installer.prepare(dest, 'zip', recover=lambda app, error: ('skip', None))
+        self.assertEqual(skipped, ['Test'])
+        with ZipFile(dest) as z:
+            self.assertIsNone(z.testzip())
+            m = json.loads(z.read('wii-retro-manifest.json'))
+            self.assertEqual([x['status'] for x in m], ['skipped', 'included'])
+
+    def test_manual_replacement(self):
+        import json
+        path = self.root / 'original.zip'
+        path.write_bytes(self.data)
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', side_effect=OSError('offline')):
+            skipped, manual = installer.prepare(dest, 'zip', recover=lambda app, error: ('local', path))
+        self.assertEqual(manual, ['Test'])
+        with ZipFile(dest) as z:
+            m = json.loads(z.read('wii-retro-manifest.json'))[0]
+            self.assertFalse(m['upstream_checksum_verified'])
+            self.assertEqual(m['input'], path.name)
+
+    def test_invalid_manual_zip_can_be_replaced(self):
+        path = self.root / 'bad.zip'
+        path.write_bytes(b'not a zip')
+        good = self.root / 'good.zip'
+        good.write_bytes(self.data)
+        answers = iter([('local', path), ('local', good)])
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value={}):
+            installer.prepare(dest, 'zip', recover=lambda app, error: next(answers))
+        self.assertTrue(dest.exists())
+
+    def test_all_skipped_no_output(self):
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value={}):
+            with self.assertRaisesRegex(RuntimeError, 'No applications included'):
+                installer.prepare(dest, 'zip', recover=lambda app, error: ('skip', None))
+        self.assertFalse(dest.exists())
+
+    def test_cancel_no_output(self):
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value={}):
+            with self.assertRaisesRegex(RuntimeError, 'Cancelled'):
+                installer.prepare(dest, 'zip', recover=lambda app, error: ('cancel', None))
+        self.assertFalse(dest.exists())
+
     def test_nonempty_sd_rejected(self):
         (self.root / 'existing.txt').write_text('keep')
         with self.assertRaises(ValueError):
