@@ -9,7 +9,7 @@
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
-> **Development status:** v0.5.0 separates the Windows native shell installer from the existing Python installer for Linux/macOS. Release assets are generated only after automated tests pass. Hardware testing remains pending.
+> **Development status:** v0.5.0 separates the Windows native graphical installer from the existing Python installer for Linux/macOS. Release assets are generated only after automated tests pass. Hardware testing remains pending.
 
 ## Quick start
 
@@ -17,8 +17,8 @@ A platform-independent Homebrew SD distribution for original Nintendo Wii consol
 
 1. Download and extract **Wii-Retro-Kit-Windows.zip**.
 2. Double-click **Start-Wii-Retro-Kit.bat**.
-3. Choose online download or existing ZIPs, then choose ZIP output or an empty SD folder.
-4. Enter the destination and confirm.
+3. In the graphical window, choose automatic download or existing ZIPs.
+4. Click **Prepare SD card** or **Create ZIP**, select the destination and confirm. Follow the progress log.
 
 The launcher uses built-in Windows PowerShell 5.1, not a custom EXE. Windows policies can still restrict unsigned scripts. See [Windows manual](docs/WINDOWS.md) for security guidance and command-line examples.
 

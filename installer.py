@@ -27,7 +27,7 @@ def download(url, limit):
         return u.scheme == 'https' and u.hostname == HOST and not u.username and not u.password and u.port in (None, 443)
     if not trusted(url):
         raise ValueError('Unexpected download URL: ' + url)
-    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION})
+    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Cache-Control': 'no-cache'})
     with urllib.request.urlopen(request, timeout=60) as response:
         if not trusted(response.geturl()):
             raise ValueError('Unexpected redirect')
@@ -104,13 +104,19 @@ def stage_apps(stage, local=None, progress=print):
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
-                asset = archive_asset(index, app)
-                url = asset['url']
-                data = download(url, LIMIT)
-                expected = asset['hash'].lower()
-                method = {32: 'md5', 64: 'sha256'}.get(len(expected))
-                if not method or hashlib.new(method, data).hexdigest() != expected or len(data) != int(asset['size']):
-                    raise ValueError('OSC archive size/checksum mismatch')
+                for attempt in range(3):
+                    asset = archive_asset(index, app)
+                    url = asset['url']
+                    data = download(url, LIMIT)
+                    expected = asset['hash'].lower()
+                    method = {32: 'md5', 64: 'sha256'}.get(len(expected))
+                    if method and hashlib.new(method, data).hexdigest() == expected and len(data) == int(asset['size']):
+                        break
+                    if attempt < 2:
+                        progress(f'OSC checksum/size mismatch; refreshing catalog ({attempt + 1}/3)')
+                        index = catalog()
+                else:
+                    raise ValueError(f'OSC archive size/checksum mismatch (expected {asset["size"]}, received {len(data)})')
                 verified = True
             if len(data) > LIMIT:
                 raise ValueError('Archive exceeds size limit')
