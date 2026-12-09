@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Wii Retro Kit Installer — MIT; downloads and assembles locally."""
+import argparse
+import hashlib
+import io
+import json
+import queue
+import shutil
+import tempfile
+import threading
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
+
+from build_sd import APPS, DIRS, LIMIT, unpack
+
+VERSION = '0.4.0'
+CATALOG = 'https://hbb1.oscwii.org/api/v3/contents'
+HOST = 'hbb1.oscwii.org'
+
+
+def download(url, limit):
+    def trusted(value):
+        u = urlsplit(value)
+        return u.scheme == 'https' and u.hostname == HOST and not u.username and not u.password and u.port in (None, 443)
+    if not trusted(url):
+        raise ValueError('Unexpected download URL: ' + url)
+    request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        if not trusted(response.geturl()):
+            raise ValueError('Unexpected redirect')
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('Download exceeds size limit')
+    return data
+
+
+def catalog():
+    entries = json.loads(download(CATALOG, 16 * 1024 * 1024))
+    return {entry['slug'].casefold(): entry for entry in entries}
+
+
+def validate_paths(data, stage):
+    """Reject unsafe FAT/Windows paths and case-insensitive collisions."""
+    seen = {p.relative_to(stage).as_posix().casefold(): p.relative_to(stage).as_posix() for p in stage.rglob('*')}
+    reserved = {'CON', 'PRN', 'AUX', 'NUL'} | {f'{p}{i}' for p in ('COM', 'LPT') for i in range(1, 10)}
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for entry in archive.infolist():
+            name = entry.filename.replace('\\', '/')
+            path = PurePosixPath(name)
+            if path.is_absolute() or '..' in path.parts:
+                raise ValueError('Unsafe archive path: ' + name)
+            for i, part in enumerate(path.parts, 1):
+                if (part != part.rstrip(' .') or any(ord(c) < 32 or c in '<>:"|?*' for c in part)
+                        or part.split('.')[0].upper() in reserved):
+                    raise ValueError('Unsafe FAT filename: ' + name)
+                prefix = '/'.join(path.parts[:i])
+                if seen.setdefault(prefix.casefold(), prefix) != prefix:
+                    raise ValueError('Case-insensitive collision: ' + name)
+
+
+def stage_apps(stage, local=None, progress=print):
+    stage.mkdir()
+    index = catalog() if local is None else None
+    report = []
+    for i, app in enumerate(APPS, 1):
+        progress(f'[{i}/{len(APPS)}] {app["name"]}')
+        try:
+            if local is not None:
+                with (local / (app['id'] + '.zip')).open('rb') as f:
+                    data = f.read(LIMIT + 1)
+                url, verified = app['url'], False
+            else:
+                asset = index[app['id'].casefold()]['assets']['archive']
+                url = asset['url']
+                data = download(url, LIMIT)
+                expected = asset['hash'].lower()
+                method = {32: 'md5', 64: 'sha256'}.get(len(expected))
+                if not method or hashlib.new(method, data).hexdigest() != expected or len(data) != int(asset['size']):
+                    raise ValueError('OSC archive size/checksum mismatch')
+                verified = True
+            if len(data) > LIMIT:
+                raise ValueError('Archive exceeds size limit')
+            validate_paths(data, stage)
+            boots = unpack(data, stage)
+            report.append({'id': app['id'], 'url': url, 'sha256': hashlib.sha256(data).hexdigest(),
+                           'osc_checksum_verified': verified, 'boot_files': boots})
+        except Exception as exc:
+            raise RuntimeError(f'{app["name"]}: {exc}') from exc
+    for directory in DIRS + ('genplus/bios',):
+        (stage / directory).mkdir(parents=True, exist_ok=True)
+    (stage / 'wii-retro-manifest.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    (stage / 'WII-RETRO-README.txt').write_text(
+        'Personal SD build. Third-party licenses apply. No commercial games, BIOS or firmware intentionally added. '
+        'Upstream archives may contain demo assets. Configure controllers in each app. No console system modifications by this installer.\n', encoding='utf-8')
+
+
+def check_destination(destination, mode):
+    if mode == 'sd':
+        if not destination.is_dir() or destination.is_symlink() or any(destination.iterdir()):
+            raise ValueError('Select an existing EMPTY folder or FAT32 SD card. Nothing is formatted or overwritten.')
+    elif destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
+        raise ValueError('Choose a new ZIP filename in an existing folder.')
+
+
+def publish(stage, destination, mode):
+    check_destination(destination, mode)
+    created = []
+    try:
+        if mode == 'zip':
+            with destination.open('xb') as f:
+                created.append(destination)
+                with zipfile.ZipFile(f, 'w', zipfile.ZIP_DEFLATED) as z:
+                    for p in sorted(stage.rglob('*')):
+                        z.write(p, p.relative_to(stage))
+        else:
+            for p in sorted(stage.rglob('*')):
+                target = destination / p.relative_to(stage)
+                if p.is_dir():
+                    target.mkdir()
+                    created.append(target)
+                else:
+                    with target.open('xb') as f:
+                        created.append(target)
+                        with p.open('rb') as src:
+                            shutil.copyfileobj(src, f)
+    except BaseException:
+        for p in reversed(created):
+            try:
+                p.rmdir() if p.is_dir() else p.unlink()
+            except OSError:
+                pass
+        raise
+
+
+def prepare(destination, mode, local=None, progress=print):
+    check_destination(destination, mode)
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp) / 'sd'
+        stage_apps(stage, local, progress)
+        progress('All packages staged. Writing output...')
+        publish(stage, destination, mode)
+    progress('Done: ' + str(destination))
+
+
+def gui():
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+    root = tk.Tk()
+    root.title('Wii Retro Kit ' + VERSION)
+    root.resizable(False, False)
+    frame = ttk.Frame(root, padding=20)
+    frame.grid()
+    ttk.Label(frame, text='Prepare your Wii SD card', font=('TkDefaultFont', 15, 'bold')).grid(sticky='w')
+    ttk.Label(frame, text='Nine homebrew apps, downloaded directly from Open Shop Channel.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
+    log = tk.Text(frame, width=65, height=13, state='disabled')
+    log.grid(columnspan=2, pady=10)
+    events = queue.Queue()
+    busy = False
+    def start(mode):
+        nonlocal busy
+        if busy:
+            return
+        value = (filedialog.askdirectory(title='Choose an empty SD card/folder') if mode == 'sd' else
+                 filedialog.asksaveasfilename(defaultextension='.zip', initialfile='Wii-Retro-Kit.zip', filetypes=[('ZIP', '*.zip')]))
+        if not value:
+            return
+        destination = Path(value)
+        if not messagebox.askyesno('Confirm destination', f'Prepare {destination}? Existing files will never be overwritten.'):
+            return
+        busy = True
+        for b in buttons:
+            b.state(['disabled'])
+        def worker():
+            try:
+                prepare(destination, mode, progress=lambda s: events.put(('log', s)))
+                events.put(('done', 'Output ready. Safely eject your SD before removing it.'))
+            except Exception as e:
+                events.put(('error', str(e)))
+        threading.Thread(target=worker, daemon=False).start()
+    def poll():
+        nonlocal busy
+        while not events.empty():
+            kind, value = events.get_nowait()
+            log.configure(state='normal')
+            log.insert('end', value + '\n')
+            log.see('end')
+            log.configure(state='disabled')
+            if kind != 'log':
+                busy = False
+                for b in buttons:
+                    b.state(['!disabled'])
+                (messagebox.showerror if kind == 'error' else messagebox.showinfo)('Wii Retro Kit', value)
+        root.after(100, poll)
+    buttons = [ttk.Button(frame, text='Prepare SD card', command=lambda: start('sd')),
+               ttk.Button(frame, text='Create ZIP', command=lambda: start('zip'))]
+    for i, b in enumerate(buttons):
+        b.grid(row=3, column=i, padx=4, sticky='ew')
+    root.protocol('WM_DELETE_WINDOW', lambda: messagebox.showinfo('Please wait', 'Preparation is still running.') if busy else root.destroy())
+    root.after(100, poll)
+    root.mainloop()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--sd', type=Path, help='Existing empty SD card or folder')
+    group.add_argument('--zip', type=Path, help='New ZIP output filename')
+    parser.add_argument('--local', type=Path, help='Use locally acquired ZIPs instead of downloading')
+    args = parser.parse_args()
+    if not args.sd and not args.zip:
+        if args.local:
+            parser.error('--local requires --sd or --zip')
+        gui()
+    else:
+        try:
+            prepare(args.sd or args.zip, 'sd' if args.sd else 'zip', args.local)
+        except Exception as exc:
+            parser.exit(1, f'Error: {exc}\n')
+
+
+if __name__ == '__main__':
+    main()
