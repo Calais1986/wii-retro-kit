@@ -17,8 +17,7 @@ Only our MIT integration code, launcher and documentation are published. All nin
 - Local mode tested with the nine supplied real archives: ZIP created and CRC validated.
 - Direct output to an empty test directory produced nine boot.dol files.
 - Nonempty SD target and existing ZIP target were rejected.
-- Four existing archive unit tests passed.
-- Additional tests cover a simulated online download, checksum mismatch, FAT path aliases and nonempty destinations.
+- All nine unit tests passed locally, including the four original archive tests and five installer tests covering a simulated online download, checksum mismatch, FAT path aliases, case collisions and nonempty destinations.
 - Actual OSC network access could not be tested from the development environment because DNS resolution failed.
 - Desktop GUI, physical SD media and Wii hardware behavior remain unverified. Python/Tk availability varies by platform.
 
