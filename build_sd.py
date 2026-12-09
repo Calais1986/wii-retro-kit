@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Wii Retro Kit — MIT. Builds a personal SD archive from upstream packages."""
-import argparse, hashlib, io, json, os, stat, tempfile, urllib.request, zipfile
+import argparse, hashlib, io, json, os, stat, tempfile, urllib.request, zipfile, shutil
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
@@ -18,7 +18,7 @@ def fetch(app, local):
     return data
 
 def unpack(data, out):
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
+    with zipfile.ZipFile(data if isinstance(data, Path) else io.BytesIO(data)) as z:
         entries=z.infolist()
         if sum(i.file_size for i in entries)>LIMIT: raise ValueError('ZIP demasiado grande')
         files=[]; seen=set()
@@ -36,10 +36,16 @@ def unpack(data, out):
         if not boots: raise ValueError('Pacote sem apps/<nome>/boot.dol ou boot.elf; requer inspeção manual')
         for i,p in files:
             target=out.joinpath(*p.parts)
-            if target.exists() and target.read_bytes()!=z.read(i): raise ValueError('Conflito: '+str(p))
+            if target.exists():
+                with target.open('rb') as a, z.open(i) as b:
+                    while True:
+                        x, y = a.read(1024 * 1024), b.read(1024 * 1024)
+                        if x != y: raise ValueError('Conflito: '+str(p))
+                        if not x: break
         for i,p in files:
             target=out.joinpath(*p.parts); target.parent.mkdir(parents=True,exist_ok=True)
-            target.write_bytes(z.read(i))
+            with z.open(i) as src, target.open('wb') as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
         return [str(p) for p in boots]
 
 def main():

@@ -1,3 +1,5 @@
+Automatic downloads use temporary subfolders in this directory and are removed after extraction or handled errors. Manually supplied archives in this directory are never overwritten or deleted.
+
 # Upstream application packages
 
 Place the original, unextracted ZIP archives in this directory **on your own computer** for a local build. Do not upload unreviewed archives to the public repository. Local archives are excluded by `.gitignore`. Filenames are case-sensitive and must match the IDs in [apps.json](../apps.json).

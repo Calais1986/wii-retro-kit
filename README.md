@@ -35,6 +35,8 @@ python3 installer.py
 
 **Before starting:** Your original Wii must already have Homebrew Channel. Back up your existing SD card. The installer never formats a drive, overwrites existing files, or modifies the Wii system. Wii game loading requires an existing compatible cIOS.
 
+Automatic downloads are streamed to a private per-download folder inside `upstream/` beside the installer. Their ZIPs are deleted after extraction (or on a handled failure). Your manually supplied ZIPs are never deleted or overwritten. Temporary extraction folders are still used for safe staging and are cleaned up automatically.
+
 ## What's included?
 
 | Application | System |

@@ -14,15 +14,36 @@ class TestInstaller(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        upstream = patch.object(installer, 'UPSTREAM', self.root / 'downloads')
+        upstream.start()
+        self.addCleanup(upstream.stop)
         self.data = archive({'apps/test/boot.dol': b'example'})
         self.app = {'id': 'test', 'name': 'Test', 'url': 'https://hbb1.oscwii.org/test.zip'}
         self.asset = {'url': self.app['url'], 'hash': hashlib.md5(self.data).hexdigest(),
                       'size': len(self.data)}
 
+    def fake_download(self, url, limit, target):
+        self.assertTrue(target.is_relative_to(installer.UPSTREAM))
+        target.write_bytes(self.data)
+        return target
+
+    def fake_official(self, app_id, target):
+        return self.fake_download('', 0, target)
+
+    def test_download_cleanup_preserves_user_zip(self):
+        installer.UPSTREAM.mkdir()
+        original = installer.UPSTREAM / 'test.zip'
+        original.write_bytes(b'user archive')
+        index = {'test': {'assets': {'archive': self.asset}}}
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', side_effect=self.fake_download):
+            installer.prepare(self.root / 'out.zip', 'zip')
+        self.assertEqual(original.read_bytes(), b'user archive')
+        self.assertEqual(list(installer.UPSTREAM.iterdir()), [original])
+
     def test_online_zip(self):
         index = {'test': {'assets': {'archive': self.asset}}}
         dest = self.root / 'out.zip'
-        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', return_value=self.data):
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', side_effect=self.fake_download):
             installer.prepare(dest, 'zip')
         with ZipFile(dest) as z:
             self.assertIsNone(z.testzip())
@@ -61,7 +82,7 @@ class TestInstaller(unittest.TestCase):
     def test_usb_gx_uses_pinned_official_release(self):
         app = {**self.app, 'id': 'usbloader_gx'}
         dest = self.root / 'out.zip'
-        with patch.object(installer, 'APPS', [app]), patch.object(installer, 'catalog', return_value={}), patch.object(installer, 'official_release', return_value=self.data), patch.object(installer, 'download', side_effect=AssertionError('OSC archive not allowed')):
+        with patch.object(installer, 'APPS', [app]), patch.object(installer, 'catalog', return_value={}), patch.object(installer, 'official_release', side_effect=self.fake_official), patch.object(installer, 'download', side_effect=AssertionError('OSC archive not allowed')):
             installer.prepare(dest, 'zip')
         import json
         with ZipFile(dest) as z:
@@ -80,7 +101,7 @@ class TestInstaller(unittest.TestCase):
         stale = {'test': {'assets': {'archive': {**self.asset, 'hash': '0' * 32}}}}
         fresh = {'test': {'assets': {'archive': self.asset}}}
         dest = self.root / 'out.zip'
-        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', side_effect=[stale, fresh]) as cat, patch.object(installer, 'download', return_value=self.data) as dl, patch.object(installer.time, 'sleep'):
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', side_effect=[stale, fresh]) as cat, patch.object(installer, 'download', side_effect=self.fake_download) as dl, patch.object(installer.time, 'sleep'):
             installer.prepare(dest, 'zip')
         self.assertEqual(cat.call_count, 2)
         self.assertEqual(dl.call_count, 2)
@@ -90,17 +111,18 @@ class TestInstaller(unittest.TestCase):
         self.asset['hash'] = '0' * 32
         index = {'test': {'assets': {'archive': self.asset}}}
         dest = self.root / 'out.zip'
-        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', return_value=self.data), patch.object(installer.time, 'sleep'):
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', side_effect=self.fake_download), patch.object(installer.time, 'sleep'):
             with self.assertRaises(RuntimeError):
                 installer.prepare(dest, 'zip')
         self.assertFalse(dest.exists())
+        self.assertEqual(list(installer.UPSTREAM.iterdir()), [])
 
     def test_skip_failed_app_and_finish(self):
         import json
         other = {**self.app, 'id': 'other', 'name': 'Other'}
         good = {'other': {'assets': {'archive': self.asset}}}
         dest = self.root / 'out.zip'
-        with patch.object(installer, 'APPS', [self.app, other]), patch.object(installer, 'catalog', return_value=good), patch.object(installer, 'download', return_value=self.data):
+        with patch.object(installer, 'APPS', [self.app, other]), patch.object(installer, 'catalog', return_value=good), patch.object(installer, 'download', side_effect=self.fake_download):
             skipped, manual = installer.prepare(dest, 'zip', recover=lambda app, error: ('skip', None))
         self.assertEqual(skipped, ['Test'])
         with ZipFile(dest) as z:

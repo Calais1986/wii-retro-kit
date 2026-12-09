@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Wii Retro Kit Installer — MIT; downloads and assembles locally."""
 import argparse
+from contextlib import ExitStack
 import sys
 import time
 import hashlib
@@ -18,12 +19,40 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.5.2'
+VERSION = '0.5.3'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
+UPSTREAM = Path(__file__).resolve().parent / 'upstream'
 
 
-def download(url, limit):
+def receive(response, limit, target=None):
+    if target is None:
+        data = response.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError('Download exceeds size limit')
+        return data
+    size = 0
+    with target.open('wb') as out:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > limit:
+                raise ValueError('Download exceeds size limit')
+            out.write(chunk)
+    return target
+
+
+def file_hash(path, method='sha256'):
+    digest = hashlib.new(method)
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def download(url, limit, target=None):
     def trusted(value):
         u = urlsplit(value)
         return u.scheme == 'https' and u.hostname == HOST and not u.username and not u.password and u.port in (None, 443)
@@ -33,10 +62,7 @@ def download(url, limit):
     with urllib.request.urlopen(request, timeout=60) as response:
         if not trusted(response.geturl()):
             raise ValueError('Unexpected redirect')
-        data = response.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError('Download exceeds size limit')
-    return data
+        return receive(response, limit, target)
 
 
 def catalog():
@@ -84,20 +110,20 @@ class ReleaseRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def official_release(app_id):
+def official_release(app_id, target):
     url, size, digest = OFFICIAL_RELEASES[app_id]
     request = urllib.request.Request(url, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Accept-Encoding': 'identity'})
     opener = urllib.request.build_opener(ReleaseRedirect())
     with opener.open(request, timeout=60) as response:
         if not github_release_target(response.geturl()):
             raise ValueError('Unexpected GitHub asset URL')
-        data = response.read(size + 1)
-    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        receive(response, size, target)
+    if target.stat().st_size != size or file_hash(target) != digest:
         raise ValueError('Official release size/SHA-256 mismatch')
-    return data
+    return target
 
 
-def verified_download(app, index, progress=print):
+def verified_download(app, index, progress, target):
     """Retry stale catalog/archive pairs without accepting unverified bytes."""
     for attempt in range(1, 5):
         if attempt > 1:
@@ -113,15 +139,16 @@ def verified_download(app, index, progress=print):
         if not 0 < size <= LIMIT:
             raise ValueError('Invalid OSC archive size')
         try:
-            data = download(url, LIMIT)
+            download(url, LIMIT, target)
         except (OSError, TimeoutError) as exc:
             detail = 'Download failed: ' + str(exc)
         else:
-            actual = hashlib.new(method, data).hexdigest()
-            if len(data) == size and actual == expected:
-                return data, url
+            actual = file_hash(target, method)
+            received = target.stat().st_size
+            if received == size and actual == expected:
+                return target, url
             detail = (f'OSC archive size/checksum mismatch: expected {size} bytes, '
-                      f'received {len(data)} bytes; expected {method} {expected}, got {actual}')
+                      f'received {received} bytes; expected {method} {expected}, got {actual}')
         progress(f'{app["name"]}: {detail} (attempt {attempt}/4)')
         if attempt < 4:
             progress('Refreshing OSC catalog and retrying download...')
@@ -133,7 +160,7 @@ def validate_paths(data, stage):
     """Reject unsafe FAT/Windows paths and case-insensitive collisions."""
     seen = {p.relative_to(stage).as_posix().casefold(): p.relative_to(stage).as_posix() for p in stage.rglob('*')}
     reserved = {'CON', 'PRN', 'AUX', 'NUL'} | {f'{p}{i}' for p in ('COM', 'LPT') for i in range(1, 10)}
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+    with zipfile.ZipFile(data if isinstance(data, Path) else io.BytesIO(data)) as archive:
         for entry in archive.infolist():
             name = entry.filename.replace('\\', '/')
             path = PurePosixPath(name)
@@ -170,12 +197,13 @@ def local_archives(folder):
 def read_local(path):
     if not path.is_file() or path.is_symlink():
         raise ValueError('Select a regular ZIP file')
-    with path.open('rb') as f:
-        return f.read(LIMIT + 1)
+    if path.stat().st_size > LIMIT:
+        raise ValueError('Archive exceeds size limit')
+    return path
 
 
 def stage_apps(stage, local=None, progress=print, recover=None):
-    """Recover acquisition/validation failures per app; never publish partial writes."""
+    """Stream online ZIPs into owned upstream subfolders; clean up only our own files."""
     stage.mkdir()
     index = None
     archives = local_archives(local) if local is not None else None
@@ -185,67 +213,78 @@ def stage_apps(stage, local=None, progress=print, recover=None):
         progress(f'[{i}/{len(APPS)}] {app["name"]}')
         replacement = None
         while True:
-            try:
-                local_file = replacement or (archives[app['id']] if archives is not None else None)
-                osc_verified = upstream_verified = False
-                if local_file is not None:
-                    data = read_local(local_file)
-                    url = app['url']
-                    source = local_file.name
-                elif app['id'].casefold() in OFFICIAL_RELEASES:
-                    app_id = app['id'].casefold()
-                    data, url = official_release(app_id), OFFICIAL_RELEASES[app_id][0]
-                    upstream_verified = True
-                    source = 'Official release'
-                else:
-                    if index is None:
-                        index = catalog()
-                    data, url = verified_download(app, index, progress)
-                    osc_verified = upstream_verified = True
-                    source = 'OSC download'
-                if len(data) > LIMIT:
-                    raise ValueError('Archive exceeds size limit')
-                validate_paths(data, stage)
-                # Fully read and CRC-check the archive in isolation before merging.
-                with tempfile.TemporaryDirectory() as work:
-                    candidate = Path(work)
-                    boots = unpack(data, candidate)
-                    for path in candidate.rglob('*'):
-                        dest = stage / path.relative_to(candidate)
-                        if dest.exists() and (path.is_dir() != dest.is_dir() or
-                            (path.is_file() and path.read_bytes() != dest.read_bytes())):
-                            raise ValueError('Conflicting file: ' + str(path.relative_to(candidate)))
+            # One uniquely owned directory per attempt. Never overwrite/delete the
+            # user's upstream ZIPs, including an archive with the same app name.
+            with ExitStack() as cleanup:
+                try:
+                    local_file = replacement or (archives[app['id']] if archives is not None else None)
+                    osc_verified = upstream_verified = False
+                    if local_file is not None:
+                        data = read_local(local_file)
+                        url = app['url']
+                        source = local_file.name
+                    else:
+                        UPSTREAM.mkdir(parents=True, exist_ok=True)
+                        folder = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=UPSTREAM, prefix='download-')))
+                        target = folder / (app['id'] + '.zip')
+                        progress('Downloading to: ' + str(target))
+                        if app['id'].casefold() in OFFICIAL_RELEASES:
+                            app_id = app['id'].casefold()
+                            data, url = official_release(app_id, target), OFFICIAL_RELEASES[app_id][0]
+                            upstream_verified = True
+                            source = 'Official release'
+                        else:
+                            if index is None:
+                                index = catalog()
+                            data, url = verified_download(app, index, progress, target)
+                            osc_verified = upstream_verified = True
+                            source = 'OSC download'
+                    if data.stat().st_size > LIMIT:
+                        raise ValueError('Archive exceeds size limit')
+                    validate_paths(data, stage)
+                    # Validate every member and conflict before modifying the stage.
+                    with tempfile.TemporaryDirectory() as work:
+                        candidate = Path(work)
+                        boots = unpack(data, candidate)
+                        for path in candidate.rglob('*'):
+                            dest = stage / path.relative_to(candidate)
+                            if dest.exists() and (path.is_dir() != dest.is_dir() or
+                                (path.is_file() and file_hash(path) != file_hash(dest))):
+                                raise ValueError('Conflicting file: ' + str(path.relative_to(candidate)))
+                except Exception as exc:
+                    if recover is None or archives is not None:
+                        raise RuntimeError(f'{app["name"]}: {exc}') from exc
+                    # Remove our failed download before prompting; manual ZIPs remain.
+                    cleanup.close()
+                    action, path = recover(app, str(exc))
+                    if action == 'skip':
+                        skipped.append(app['name'])
+                        report.append({'id': app['id'], 'status': 'skipped', 'reason': str(exc),
+                                       'osc_checksum_verified': False, 'upstream_checksum_verified': False})
+                        progress('Skipped: ' + app['name'])
+                        break
+                    if action == 'local' and path is not None:
+                        replacement = Path(path)
+                        progress('Using user-selected ZIP: ' + replacement.name)
+                    elif action == 'retry':
+                        replacement = None
+                        index = None
+                        progress('Retrying: ' + app['name'])
+                    else:
+                        raise RuntimeError('Cancelled; no output written.') from exc
+                    continue
+                # A merge I/O failure is fatal. The output stage is discarded.
+                boots = unpack(data, stage)
+                if replacement is not None:
+                    manual.append(app['name'])
+                report.append({'id': app['id'], 'status': 'included', 'url': url,
+                               'sha256': file_hash(data),
+                               'osc_checksum_verified': osc_verified, 'upstream_checksum_verified': upstream_verified,
+                               'input': source, 'boot_files': boots})
+                if local_file is None:
+                    cleanup.close()
+                    progress('Extracted; downloaded ZIP removed: ' + app['name'])
                 break
-            except Exception as exc:
-                if recover is None or archives is not None:
-                    raise RuntimeError(f'{app["name"]}: {exc}') from exc
-                action, path = recover(app, str(exc))
-                if action == 'skip':
-                    skipped.append(app['name'])
-                    report.append({'id': app['id'], 'status': 'skipped', 'reason': str(exc),
-                                   'osc_checksum_verified': False, 'upstream_checksum_verified': False})
-                    progress('Skipped: ' + app['name'])
-                    break
-                if action == 'local' and path is not None:
-                    replacement = Path(path)
-                    progress('Using user-selected ZIP: ' + replacement.name)
-                elif action == 'retry':
-                    replacement = None
-                    index = None
-                    progress('Retrying: ' + app['name'])
-                else:
-                    raise RuntimeError('Cancelled; no output written.') from exc
-        if report and report[-1].get('id') == app['id'] and report[-1].get('status') == 'skipped':
-            continue
-        # A filesystem failure during merge is fatal, not recoverable. The temporary
-        # stage will be discarded, so no incomplete application reaches the output.
-        boots = unpack(data, stage)
-        if replacement is not None:
-            manual.append(app['name'])
-        report.append({'id': app['id'], 'status': 'included', 'url': url,
-                       'sha256': hashlib.sha256(data).hexdigest(),
-                       'osc_checksum_verified': osc_verified, 'upstream_checksum_verified': upstream_verified,
-                       'input': source, 'boot_files': boots})
     if len(skipped) == len(APPS):
         raise RuntimeError('No applications included. No output written.')
     for directory in DIRS + ('genplus/bios',):
