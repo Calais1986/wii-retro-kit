@@ -22,4 +22,4 @@ The project's original software is provided as is, without warranty, as set out 
 
 If you believe this project contains or references material in violation of your rights or license terms, please contact the maintainers through GitHub with the relevant path and details. We will review the report and take appropriate corrective action. Do not post confidential information in public issues. GitHub's formal copyright reporting procedures remain available.
 
-See [distribution policy](docs/DISTRIBUTION.md) and [upstream audit](docs/UPSTREAM-AUDIT.md) for the current review status.
+See [distribution policy](docs/DISTRIBUTION.md) and [upstream provenance](docs/upstream-provenance.json) for the current review status.
