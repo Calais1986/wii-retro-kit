@@ -1,0 +1,21 @@
+# Third-party license records
+
+This directory indexes license evidence for the supplied personal test build. It is not a complete license bundle for a binary release. The project's own license remains [MIT](../LICENSE).
+
+## Texts present in supplied archives
+
+- Genesis Plus GX: `apps/genplus-gx/LICENSE.txt` (includes main noncommercial terms and additional component terms).
+- Not64: `apps/not64/LICENCE.txt` (GPL version 2) and `apps/not64/licences/` (libogc-rice, zlib, wiiuse, libgloss, lwip, newlib, lwbt, libdvm, rtems).
+
+These original files must be preserved if redistribution is cleared. The other seven supplied ZIPs did not contain explicitly named license files in the audit. This does not imply they are unlicensed or that redistribution is permitted unconditionally.
+
+## Reference texts
+
+- [GNU GPL version 2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+- [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html)
+- [Snes9x core license](https://github.com/snes9xgit/snes9x/blob/master/LICENSE)
+- [Genesis Plus GX upstream license](https://github.com/ekeeke/Genesis-Plus-GX/blob/master/LICENSE.txt)
+
+These references are not substitutes for the exact license texts, copyright notices and corresponding source of a particular release. Add verified copies for each approved binary and dependency before publishing a binary package. Record provenance, version, commit and review date. Do not copy the repository's MIT license into third-party directories as their license.
+
+See [third-party notices](../THIRD_PARTY_NOTICES.md) and [release checklist](../docs/RELEASE-CHECKLIST.md).
