@@ -1,6 +1,6 @@
 # Third-party notices
 
-Review date: 2026-12-09. Applies to the nine archives used for the v0.3.0 personal test build. The names, credits and versions below are transcribed from the supplied `meta.xml` files, not a complete list of copyright holders. The linked upstream projects are reference sources; **six candidate release commits and two matching tracked binaries have been identified; complete corresponding source and redistribution clearance remain unverified**. See [audit](docs/UPSTREAM-AUDIT.md) for hashes.
+Review date: 2026-12-09. Applies to the nine archives used for the v0.3.0 personal test build. The names, credits and versions below are transcribed from the supplied `meta.xml` files, not a complete list of copyright holders. The linked upstream projects are reference sources; **six candidate release commits and two matching tracked binaries have been identified; complete corresponding source and redistribution clearance remain unverified**. See [upstream provenance](docs/upstream-provenance.json) for available evidence.
 
 | Application | Reported version | Package credits | License evidence / upstream reference | Public binary status |
 |---|---|---|---|---|
@@ -22,6 +22,6 @@ The public GitHub repository currently contains only our integration code, docum
 
 For binary publication, retain all required notices and license texts, provide complete corresponding source and build scripts as required by the applicable GPL version, review separately licensed assets, and record immutable source revisions and hashes. A generic link to a moving repository is not necessarily sufficient. See [GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html), [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html) and the [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html).
 
-See [license records](licenses/README.md), [release checklist](docs/RELEASE-CHECKLIST.md), [disclaimer](DISCLAIMER.md) and [distribution policy](docs/DISTRIBUTION.md).
+See [license records](licenses/README.md), [disclaimer](DISCLAIMER.md) and [distribution policy](docs/DISTRIBUTION.md).
 
-See the [version-specific redistribution review](docs/REDISTRIBUTION-REVIEW.md) and [pinned provenance record](docs/upstream-provenance.json) for the latest evidence.
+See [pinned provenance record](docs/upstream-provenance.json) for the latest evidence.
