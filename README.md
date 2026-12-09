@@ -109,6 +109,8 @@ Android is one optional build environment; see [Android example](examples/androi
 - [Third-party notices and credits](THIRD_PARTY_NOTICES.md)
 - [License records](licenses/README.md)
 - [Public binary release checklist](docs/RELEASE-CHECKLIST.md)
+- [Version-specific redistribution investigation](docs/REDISTRIBUTION-REVIEW.md)
+- [Pinned upstream provenance and binary hashes](docs/upstream-provenance.json)
 
 The public repository is source-only; download upstream archives directly and build locally using the instructions above. The release checklist must be completed before publishing any bundled binaries. The `.gitignore` excludes local archives and build outputs from normal Git staging.
 
