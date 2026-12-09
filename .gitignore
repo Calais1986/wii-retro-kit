@@ -17,3 +17,6 @@ __pycache__/
 *.exe
 *.msi
 /build/
+
+# Private engineering companion repository
+/internal/
