@@ -2,95 +2,62 @@
 
 **Download. Prepare. Play.**
 
-Prepare a Nintendo Wii SD card with nine homebrew applications for Wii, GameCube, NES, SNES, Nintendo 64, Game Boy, Sega and PlayStation games.
+A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. Prepare one FAT32 SD card with nine applications covering Wii, GameCube and classic console systems, without installing each emulator manually.
 
-## 1. Download
+[![Download Windows](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows.zip)
+[![Download Linux%20%2F%20macOS](https://img.shields.io/badge/Download-Linux%20%2F%20macOS-555555?style=for-the-badge)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Linux-macOS.zip)
 
-Choose your operating system on the [Releases page](https://github.com/Calais1986/wii-retro-kit/releases/latest).
+[Current stable release — v0.5.3](https://github.com/Calais1986/wii-retro-kit/releases/tag/v0.5.3) · [Complete installation tutorial](docs/USER-GUIDE.md) · [Report a problem](https://github.com/Calais1986/wii-retro-kit/issues)
 
-| Operating system | File |
+## Overview
+
+| Platform | Requirements |
 | --- | --- |
-| Windows 10/11 (64-bit) | **Wii-Retro-Kit-Windows.zip** |
-| Linux / macOS | **Wii-Retro-Kit-Linux-macOS.zip** |
+| Windows 10/11 x64 | Extract the Windows ZIP and launch `Start-Wii-Retro-Kit.bat`. Python and Tk are included. |
+| Linux / macOS | Python 3.10+ with Tkinter. Run `python3 installer.py`. |
+| Nintendo Wii | Working Homebrew Channel, compatible FAT32 SD/SDHC card, supported controller. Existing compatible cIOS is required for Wii game loading. |
 
-Download the file for your operating system under **Assets**. Do not select **Source code (zip)** or the green **Code** button.
+The installer supports automatic upstream downloads, offline ZIPs, direct preparation of an empty SD card or generation of a ZIP for later extraction. If an automatic download fails, retry, select the original local ZIP, skip the application or cancel. It records missing applications and distinguishes verified downloads from manually supplied files.
 
-## 2. Open the installer
+Automatic downloads are streamed into temporary subfolders of `upstream/` and removed after extraction or handled failures. The user's own ZIPs are never deleted or overwritten. No formatting, firmware changes, new cIOS, WADs, channels or other Wii system modifications are performed.
 
-**Windows:** Extract the entire ZIP into a new folder. Double-click `Start-Wii-Retro-Kit.bat`. The Windows package includes the official Python runtime and graphical libraries; no installation is necessary.
+## Target systems
 
-**Linux / macOS:** Install Python 3.10+ with Tkinter if needed (on Debian/Ubuntu: `sudo apt install python3 python3-tk`). Extract the ZIP, open a terminal in its folder and run:
-
-```sh
-python3 installer.py
-```
-
-## 3. Create your Wii SD card
-
-1. Choose **Download automatically**. If you already have the nine original application ZIPs, choose **Use existing ZIP files (offline)** instead.
-2. Select **Create ZIP**, choose a filename and confirm. Or select **Prepare SD card** if you have an existing empty FAT32 SD card.
-3. When the installer finishes, extract the generated ZIP to the root of your FAT32 SD card. Do not copy the installer or its Python runtime onto the SD card.
-4. Safely eject the card, insert it into your Wii and open **Homebrew Channel**.
-5. Choose an application, then select your own compatible games from SD or USB.
-
-**Before starting:** Your original Wii must already have Homebrew Channel. Back up your existing SD card. The installer never formats a drive, overwrites existing files, or modifies the Wii system. Wii game loading requires an existing compatible cIOS.
-
-Automatic downloads are streamed to a private per-download folder inside `upstream/` beside the installer. Their ZIPs are deleted after extraction (or on a handled failure). Your manually supplied ZIPs are never deleted or overwritten. Temporary extraction folders are still used for safe staging and are cleaned up automatically.
-
-## What's included?
-
-| Application | System |
-| --- | --- |
-| Homebrew Browser | Additional homebrew |
-| USB Loader GX | Wii |
-| Nintendont | GameCube |
-| FCE Ultra GX | NES |
-| Snes9x GX | Super Nintendo |
-| Visual Boy Advance GX | Game Boy / Color / Advance |
-| Genesis Plus GX | Mega Drive, Master System, Game Gear, Sega CD, SG-1000 |
-| Not64 | Nintendo 64 |
-| WiiStation | PlayStation |
-
-No commercial ROMs, BIOS or firmware are intentionally added. Use only games you are entitled to use. Controller support varies by emulator.
-
-## 4. Add your games
-
-The generated SD card contains the application folders. Copy your own lawfully obtained games to the matching directory.
-
-| System | Folder | Format |
+| System | Application | Expected compatibility |
 | --- | --- | --- |
-| Wii | `/wbfs/Game Name [GAMEID]/GAMEID.wbfs` | WBFS |
-| GameCube | `/games/Game Name [GAMEID]/game.iso` | ISO |
-| NES | `/fceugx/roms/` | NES |
-| SNES | `/snes9xgx/roms/` | SFC, SMC |
-| Game Boy family | `/vbagx/roms/` | GB, GBC, GBA |
-| Sega | `/genplus/roms/` | ROM or supported CD image |
-| Nintendo 64 | `/not64/roms/` | Z64, N64, V64 |
-| PlayStation | `/wiisxrx/isos/` | BIN/CUE or other supported image |
+| Nintendo Wii | [USB Loader GX](https://github.com/wiidev/usbloadergx/releases) | Native; existing compatible cIOS required |
+| Nintendo GameCube | [Nintendont](https://github.com/FIX94/Nintendont) | Native execution with compatibility patches |
+| Nintendo 64 | [Not64](https://github.com/extremscorner/not64) | Game-dependent |
+| Nintendo NES / Famicom | [FCE Ultra GX](https://github.com/dborth/fceugx/releases) | Generally good |
+| Super Nintendo / Super Famicom | [Snes9x GX](https://github.com/dborth/snes9xgx/releases) | Generally good |
+| Game Boy | [Visual Boy Advance GX](https://github.com/dborth/vbagx/releases) | Generally good |
+| Game Boy Color | Visual Boy Advance GX | Generally good |
+| Game Boy Advance | Visual Boy Advance GX | Game-dependent |
+| Sega Mega Drive / Genesis | [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX) | Generally good |
+| Sega Master System | Genesis Plus GX | Generally good |
+| Sega Game Gear | Genesis Plus GX | Generally good |
+| Sega Mega-CD / Sega CD | Genesis Plus GX | BIOS required; game-dependent |
+| Sega SG-1000 | Genesis Plus GX | Supported upstream; selected build untested |
+| Sony PlayStation (PS1) | [WiiStation](https://github.com/xjsxjs197/WiiSXRX_2022/releases) | Game-dependent; BIOS may be needed |
 
-These are suggested paths; check the emulator's storage settings if a game is not found. Wii/GameCube games can use a compatible USB drive. Some systems require a legally obtained BIOS. See the [complete guide](docs/USER-GUIDE.md).
+[Homebrew Browser](https://oscwii.org/library/app/homebrew_browser) is the ninth application and provides access to additional homebrew. Compatibility descriptions are general upstream expectations, not certification of every game or controller.
 
-## 5. Play on the Wii
+## Documentation
 
-1. Turn off the Wii before inserting the SD card.
-2. Start the Wii and open Homebrew Channel.
-3. Select an emulator. If no apps appear, press 1 and select SD Card.
-4. Choose the SD or USB device and browse for your game.
-5. Configure the controller in the emulator's settings. Wii Remote, Classic Controller and GameCube controller support varies by app. SNES Mini and DualShock 3 support is not guaranteed.
+- **[Complete installation and usage tutorial](docs/USER-GUIDE.md)** — first-time setup, Windows/Linux/macOS, SD and USB preparation, online/offline modes, recovery, game directories, controllers and troubleshooting.
+- [Original ZIP download checklist](upstream/README.md) — manual installation and offline files.
+- [Installer documentation](docs/INSTALLER.md) — technical and command-line options.
+- [Developer documentation](docs/DEVELOPMENT.md) · [Application manifest](apps.json)
+- [Genesis Plus GX documentation](https://github.com/ekeeke/Genesis-Plus-GX/blob/master/wiki/Getting%20Started.md) · [Not64 documentation](https://github.com/extremscorner/not64) · [WiiStation documentation](https://github.com/xjsxjs197/WiiSXRX_2022)
 
-## Offline mode
+## Current status
 
-Download the original application ZIPs yourself using the links in [upstream/README.md](upstream/README.md). Place them, still compressed, in a folder and select that folder in **Use existing ZIP files (offline)**. The names must match the IDs listed there; browser duplicate suffixes such as ` (1)` are accepted when unambiguous. No internet connection is needed for this mode.
+v0.5.3 is the current published version. Windows GUI, offline preparation and simulated failure recovery were tested automatically; live downloads can still fail when an upstream server supplies inconsistent archive metadata. Physical Wii and controller compatibility testing remains incomplete. The current installer uses pinned official releases for USB Loader GX, Snes9x GX, FCE Ultra GX and Visual Boy Advance GX; the remaining five use Open Shop Channel. Arcade expansion is research only and is not included in this release.
 
-If an automatic download fails, use **Select local ZIP** to provide just that application, **Retry** to attempt it again, or **Skip application** to finish without it. You do not have to restart the entire installation. At the end, the application reports what was included and skipped.
+## Third-party licensing
 
-## Help
+MIT covers the original integration code and documentation only. Third-party applications are downloaded directly by the user; no third-party Wii application binaries are bundled in the public installer. The Windows ZIP includes the official Python runtime and its accompanying license notices. No commercial games, BIOS or Nintendo firmware are intentionally added.
 
-- **Download error:** The installer checks upstream archive sizes and hashes. If one application fails, choose **Retry**, **Select local ZIP**, **Skip application**, or **Cancel build**. A local ZIP must be from a source you trust; it is checked structurally but not verified against upstream. Skipped applications are listed at the end and in the output manifest. The other apps are retained.
-- **SD card not empty:** Create a ZIP instead; back up and copy its contents manually.
-- **Game or controller not detected:** Check the [user guide](docs/USER-GUIDE.md).
-- [Report a problem](https://github.com/Calais1986/wii-retro-kit/issues)
+[Third-party notices and credits](THIRD_PARTY_NOTICES.md) · [License records](licenses/README.md) · [Distribution policy](docs/DISTRIBUTION.md) · [Upstream audit](docs/UPSTREAM-AUDIT.md) · [Release checklist](docs/RELEASE-CHECKLIST.md) · [Redistribution review](docs/REDISTRIBUTION-REVIEW.md) · [Upstream provenance](docs/upstream-provenance.json)
 
-## About
-
-Independent community project. MIT covers the original installer code, not third-party software. [Licenses and credits](THIRD_PARTY_NOTICES.md) · [Disclaimer](DISCLAIMER.md) · [Developer documentation](docs/DEVELOPMENT.md).
+Independent community project, not affiliated with Nintendo, Sony or Sega. See the [disclaimer](DISCLAIMER.md) for lawful use, warranty and rights-holder contact.
