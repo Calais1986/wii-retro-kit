@@ -1,4 +1,4 @@
-# Wii Retro Kit — v0.4.0 installer preview
+# Wii Retro Kit — v0.4.2 installer preview
 
 **Download. Prepare. Play.**
 
@@ -12,11 +12,11 @@ A platform-independent Homebrew SD distribution for original Nintendo Wii consol
 
 ## Windows standalone executable (preview)
 
-**Known issue in v0.4.0:** the OSC v3 catalog can fail with `Homebrew Browser: 'assets'`. The v0.4.1 hotfix uses API v4 and is gated on an actual nine-application download test. Check the release version before running the installer.
+**Version note:** v0.4.1 fixed the OSC API v3 metadata error and passed the nine-application live download test. v0.4.2 adds a graphical offline source selector; its release is gated on automated offline and online integration tests.
 
 1. [Download the Windows x64 installer ZIP](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip) from the public Releases page. No GitHub account or Python installation is required.
 2. Extract the ZIP and open `Wii-Retro-Kit.exe`.
-3. Choose **Prepare SD card** or **Create ZIP**, then follow the on-screen instructions.
+3. Choose **Download automatically** or **Use existing ZIP files (offline)** (v0.4.2 or newer). Select **Prepare SD card** or **Create ZIP** and follow the instructions. For offline mode, select the folder containing the nine original ZIP files listed in [upstream](upstream/README.md).
 
 The archive includes runtime notices and an executable SHA-256 checksum. A separate ZIP checksum is available under [Releases](https://github.com/Calais1986/wii-retro-kit/releases). The executable is unsigned and may trigger Windows SmartScreen; verify its provenance and checksum. Only our installer and its runtime are bundled, not the Wii applications.
 
@@ -43,7 +43,7 @@ python installer.py --local upstream --zip Wii-Retro-Kit-local.zip
 
 No external Python packages are needed for the desktop installer. Linux distributions may require their python3-tk package. Android can use the command-line installer in a compatible Python environment; no Android GUI or APK is included yet.
 
-See the [installer documentation](docs/INSTALLER.md).
+See the [installer documentation](docs/INSTALLER.md) and [code signing status](docs/CODE-SIGNING.md).
 
 ## Target systems
 

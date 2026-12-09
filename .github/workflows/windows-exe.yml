@@ -35,6 +35,22 @@ jobs:
         run: |
           & ./dist/Wii-Retro-Kit.exe --help
           if ($LASTEXITCODE -ne 0) { throw "Frozen CLI failed" }
+      - name: Offline frozen installer integration test
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'wii-offline-inputs'
+          $output = Join-Path $env:RUNNER_TEMP 'wii-offline-test.zip'
+          try {
+            python packaging/test_offline_fixture.py $folder
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+            & ./dist/Wii-Retro-Kit.exe --local $folder --zip $output
+            if ($LASTEXITCODE -ne 0) { throw 'Offline frozen installer failed' }
+            python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['osc_checksum_verified'] for a in m)" $output
+            if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
+          } finally {
+            Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item $output -Force -ErrorAction SilentlyContinue
+          }
       - name: Live download integration test (temporary, never published)
         shell: pwsh
         run: |
@@ -58,18 +74,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish corrected installer v0.4.1
+      - name: Publish corrected installer v0.4.2
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = python -c "import installer; print(installer.VERSION)"
-          if ($version -ne '0.4.1') { throw 'Unexpected release version' }
+          if ($version -ne '0.4.2') { throw 'Unexpected release version' }
           Compress-Archive -Path dist/Wii-Retro-Kit.exe,dist/Wii-Retro-Kit.exe.sha256,dist/runtime-notices -DestinationPath Wii-Retro-Kit-Windows-x64.zip
           $hash = (Get-FileHash Wii-Retro-Kit-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Wii-Retro-Kit-Windows-x64.zip" | Set-Content -Encoding ascii Wii-Retro-Kit-Windows-x64.zip.sha256
-          gh release view v0.4.1 2>$null
+          gh release view v0.4.2 2>$null
           if ($LASTEXITCODE -eq 0) { Write-Output 'Release already exists'; exit 0 }
-          gh release create v0.4.1 Wii-Retro-Kit-Windows-x64.zip Wii-Retro-Kit-Windows-x64.zip.sha256 --target "$env:GITHUB_SHA" --latest --title "Wii Retro Kit v0.4.1 — Windows x64 preview" --notes "Fixes OSC catalog metadata error by using API v4. Automated live download and ZIP integrity checks for all nine applications passed. Unsigned Windows installer only; no Wii binaries included. Wii hardware testing is pending."
+          gh release create v0.4.2 Wii-Retro-Kit-Windows-x64.zip Wii-Retro-Kit-Windows-x64.zip.sha256 --target "$env:GITHUB_SHA" --latest --title "Wii Retro Kit v0.4.2 — Windows x64 preview" --notes "Adds offline build from existing ZIP files. Automated offline fixture and live download tests for all nine applications passed. Unsigned Windows installer only; no Wii binaries included. Wii hardware testing is pending."
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }

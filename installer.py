@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import queue
+import re
 import shutil
 import tempfile
 import threading
@@ -15,7 +16,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.1'
+VERSION = '0.4.2'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -70,15 +71,36 @@ def validate_paths(data, stage):
                     raise ValueError('Case-insensitive collision: ' + name)
 
 
+def local_archives(folder):
+    """Match the manifest names, also accepting a single browser duplicate suffix."""
+    if not folder.is_dir():
+        raise ValueError('Select the folder containing the nine original ZIP files.')
+    files = [p for p in folder.iterdir() if p.is_file() and not p.is_symlink()]
+    result, errors = {}, []
+    for app in APPS:
+        name = app['id']
+        exact = [p for p in files if p.name.casefold() == (name + '.zip').casefold()]
+        matches = exact or [p for p in files if re.fullmatch(re.escape(name) + r' \(\d+\)\.zip', p.name, re.IGNORECASE)]
+        if len(matches) != 1:
+            errors.append(name + '.zip (' + ('missing' if not matches else 'ambiguous') + ')')
+        else:
+            result[name] = matches[0]
+    if errors:
+        raise ValueError('Local ZIP files: ' + ', '.join(errors))
+    return result
+
+
 def stage_apps(stage, local=None, progress=print):
     stage.mkdir()
     index = catalog() if local is None else None
+    archives = local_archives(local) if local is not None else None
+    progress('Source: local ZIP files (offline)' if archives is not None else 'Source: Open Shop Channel (online)')
     report = []
     for i, app in enumerate(APPS, 1):
         progress(f'[{i}/{len(APPS)}] {app["name"]}')
         try:
             if local is not None:
-                with (local / (app['id'] + '.zip')).open('rb') as f:
+                with archives[app['id']].open('rb') as f:
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
@@ -95,7 +117,7 @@ def stage_apps(stage, local=None, progress=print):
             validate_paths(data, stage)
             boots = unpack(data, stage)
             report.append({'id': app['id'], 'url': url, 'sha256': hashlib.sha256(data).hexdigest(),
-                           'osc_checksum_verified': verified, 'boot_files': boots})
+                           'osc_checksum_verified': verified, 'input': archives[app['id']].name if archives is not None else 'OSC download', 'boot_files': boots})
         except Exception as exc:
             raise RuntimeError(f'{app["name"]}: {exc}') from exc
     for directory in DIRS + ('genplus/bios',):
@@ -163,15 +185,33 @@ def gui():
     frame = ttk.Frame(root, padding=20)
     frame.grid()
     ttk.Label(frame, text='Prepare your Wii SD card', font=('TkDefaultFont', 15, 'bold')).grid(sticky='w')
-    ttk.Label(frame, text='Nine homebrew apps, downloaded directly from Open Shop Channel.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
+    ttk.Label(frame, text='Nine homebrew apps. Download or reuse your ZIP files.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
+    source = tk.StringVar(value='online')
+    source_box = ttk.LabelFrame(frame, text='Application source', padding=8)
+    source_box.grid(row=2, column=0, columnspan=2, sticky='ew')
+    choices = [ttk.Radiobutton(source_box, text='Download automatically', variable=source, value='online'),
+               ttk.Radiobutton(source_box, text='Use existing ZIP files (offline)', variable=source, value='local')]
+    for choice in choices:
+        choice.pack(anchor='w')
     log = tk.Text(frame, width=65, height=13, state='disabled')
-    log.grid(columnspan=2, pady=10)
+    log.grid(row=3, column=0, columnspan=2, pady=10)
     events = queue.Queue()
     busy = False
     def start(mode):
         nonlocal busy
         if busy:
             return
+        local = None
+        if source.get() == 'local':
+            folder = filedialog.askdirectory(title='Choose folder containing the nine original ZIP files')
+            if not folder:
+                return
+            local = Path(folder)
+            try:
+                local_archives(local)
+            except ValueError as exc:
+                messagebox.showerror('Local ZIP files', str(exc))
+                return
         value = (filedialog.askdirectory(title='Choose an empty SD card/folder') if mode == 'sd' else
                  filedialog.asksaveasfilename(defaultextension='.zip', initialfile='Wii-Retro-Kit.zip', filetypes=[('ZIP', '*.zip')]))
         if not value:
@@ -180,11 +220,11 @@ def gui():
         if not messagebox.askyesno('Confirm destination', f'Prepare {destination}? Existing files will never be overwritten.'):
             return
         busy = True
-        for b in buttons:
+        for b in buttons + choices:
             b.state(['disabled'])
         def worker():
             try:
-                prepare(destination, mode, progress=lambda s: events.put(('log', s)))
+                prepare(destination, mode, local=local, progress=lambda s: events.put(('log', s)))
                 events.put(('done', 'Output ready. Safely eject your SD before removing it.'))
             except Exception as e:
                 events.put(('error', str(e)))
@@ -206,7 +246,7 @@ def gui():
     buttons = [ttk.Button(frame, text='Prepare SD card', command=lambda: start('sd')),
                ttk.Button(frame, text='Create ZIP', command=lambda: start('zip'))]
     for i, b in enumerate(buttons):
-        b.grid(row=3, column=i, padx=4, sticky='ew')
+        b.grid(row=4, column=i, padx=4, sticky='ew')
     root.protocol('WM_DELETE_WINDOW', lambda: messagebox.showinfo('Please wait', 'Preparation is still running.') if busy else root.destroy())
     root.after(100, poll)
     root.mainloop()

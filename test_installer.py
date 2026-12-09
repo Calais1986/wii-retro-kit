@@ -35,6 +35,29 @@ class TestInstaller(unittest.TestCase):
     def test_catalog_v4(self):
         self.assertIn('/api/v4/contents', installer.CATALOG)
 
+    def test_local_zip_without_network(self):
+        folder = self.root / 'upstream'
+        folder.mkdir()
+        (folder / 'test (1).zip').write_bytes(self.data)
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', side_effect=AssertionError('network forbidden')):
+            installer.prepare(dest, 'zip', folder)
+        with ZipFile(dest) as z:
+            self.assertEqual(z.read('apps/test/boot.dol'), b'example')
+            self.assertIn(b'test (1).zip', z.read('wii-retro-manifest.json'))
+
+    def test_missing_local_zip(self):
+        with patch.object(installer, 'APPS', [self.app]):
+            with self.assertRaisesRegex(ValueError, 'missing'):
+                installer.local_archives(self.root)
+
+    def test_ambiguous_local_zip(self):
+        for suffix in (' (1)', ' (2)'):
+            (self.root / ('test' + suffix + '.zip')).write_bytes(self.data)
+        with patch.object(installer, 'APPS', [self.app]):
+            with self.assertRaisesRegex(ValueError, 'ambiguous'):
+                installer.local_archives(self.root)
+
     def test_bad_checksum_no_output(self):
         self.asset['hash'] = '0' * 32
         index = {'test': {'assets': {'archive': self.asset}}}
