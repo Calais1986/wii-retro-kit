@@ -186,157 +186,8 @@ function Get-VerifiedArchive($App,[string]$Temp) {
         $asset = $matches[0].assets.archive
         Get-RemoteFile $asset.url $archive $Limit
         $expected = [string]$asset.hash
-        if ($expected -match '^[a-fA-F0-9]{32}([string]$Kind,[string]$Target,[string]$Folder) {
-    $Target = [IO.Path]::GetFullPath($Target)
-    Assert-Destination $Target $Kind
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ('wii-retro-' + [Guid]::NewGuid().ToString('N'))
-    [void][IO.Directory]::CreateDirectory($temp)
-    $stage = Join-Path $temp 'sd'
-    [void][IO.Directory]::CreateDirectory($stage)
-    $seen = @{}
-    $report = @()
-    try {
-        if ($Folder) { $localFiles = Get-LocalArchives $Folder; Write-Status 'Offline: local ZIP files' }
-        else {
-            Write-Status 'Online: Open Shop Channel'
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        }
-        $i = 0
-        foreach ($app in $Apps) {
-            $i++
-            Write-Status "[$i/$($Apps.Count)] $($app.name)"
-            $verified = $false
-            $url = $app.url
-            if ($Folder) { $archive = $localFiles[$app.id] }
-            else {
-                $downloaded = Get-VerifiedArchive $app $temp
-                $archive = $downloaded.path
-                $url = $downloaded.url
-                $verified = $true
-            }
-            $boots = @(Expand-SafeArchive $archive $stage $seen)
-            $report += [pscustomobject]@{ id=$app.id; url=$url; sha256=(Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant(); osc_checksum_verified=$verified; boot_files=$boots }
-        }
-        foreach ($dir in $Dirs) { [void][IO.Directory]::CreateDirectory((Join-Path $stage $dir)) }
-        $utf8 = New-Object Text.UTF8Encoding($false)
-        [IO.File]::WriteAllText((Join-Path $stage 'wii-retro-manifest.json'),(ConvertTo-Json -InputObject @($report) -Depth 6),$utf8)
-        [IO.File]::WriteAllText((Join-Path $stage 'WII-RETRO-README.txt'),'Personal SD build. Third-party licenses apply. No commercial games, BIOS or firmware intentionally added. Upstream packages may contain demo assets. No system modifications by this installer.',$utf8)
-        Write-Status 'All archives staged. Writing output...'
-        Write-OutputPackage $stage $Target $Kind
-        Write-Status "Done: $Target"
-    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
-}
-
-try {
-    if (-not $Mode) {
-        Write-Host '=== Wii Retro Kit 0.5.0 ===' -ForegroundColor Cyan
-        Write-Host '1. Download automatically'
-        Write-Host '2. Use existing ZIP files (offline)'
-        Write-Host '0. Exit'
-        $choice = Read-Host 'Source'
-        if ($choice -eq '0') { exit 0 }
-        if ($choice -eq '2') { $Local = (Read-Host 'Folder with nine ZIPs').Trim('"') }
-        elseif ($choice -ne '1') { throw 'Invalid source selection' }
-        if ($choice -eq '2' -and -not $Local) { throw 'Local folder required' }
-        Write-Host '1. Create ZIP'
-        Write-Host '2. Prepare empty SD card'
-        $choice = Read-Host 'Output'
-        if ($choice -eq '1') { $Mode='Zip' }
-        elseif ($choice -eq '2') { $Mode='SD' }
-        else { throw 'Invalid output selection' }
-        $Destination = (Read-Host 'Destination path (new ZIP or empty SD folder)').Trim('"')
-        if (-not $Destination) { throw 'Destination required' }
-        if ((Read-Host "Prepare $Destination without overwriting existing files? [y/N]") -ine 'y') { exit 0 }
-    }
-    if (-not $Destination) { throw 'Destination required' }
-    Invoke-Prepare $Mode $Destination $Local
-    exit 0
-} catch {
-    Write-Host ("Error: " + $_.Exception.Message) -ForegroundColor Red
-    exit 1
-}
-) { $algorithm = 'MD5' }
-        elseif ($expected -match '^[a-fA-F0-9]{64}([string]$Kind,[string]$Target,[string]$Folder) {
-    $Target = [IO.Path]::GetFullPath($Target)
-    Assert-Destination $Target $Kind
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ('wii-retro-' + [Guid]::NewGuid().ToString('N'))
-    [void][IO.Directory]::CreateDirectory($temp)
-    $stage = Join-Path $temp 'sd'
-    [void][IO.Directory]::CreateDirectory($stage)
-    $seen = @{}
-    $report = @()
-    try {
-        if ($Folder) { $localFiles = Get-LocalArchives $Folder; Write-Status 'Offline: local ZIP files' }
-        else {
-            Write-Status 'Online: Open Shop Channel'
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            $catalogFile = Join-Path $temp 'catalog.json'
-            Get-RemoteFile $Catalog $catalogFile 16MB
-            $index = @{}
-            foreach ($entry in @((Get-Content -LiteralPath $catalogFile -Raw | ConvertFrom-Json))) { $index[$entry.slug] = $entry }
-        }
-        $i = 0
-        foreach ($app in $Apps) {
-            $i++
-            Write-Status "[$i/$($Apps.Count)] $($app.name)"
-            $verified = $false
-            $url = $app.url
-            if ($Folder) { $archive = $localFiles[$app.id] }
-            else {
-                if (-not $index.ContainsKey($app.id)) { throw "Missing OSC app: $($app.id)" }
-                $asset = $index[$app.id].assets.archive
-                $url = $asset.url
-                $archive = Join-Path $temp ($app.id + '.zip')
-                Get-RemoteFile $url $archive $Limit
-                $expected = [string]$asset.hash
-                if ($expected -match '^[a-fA-F0-9]{32}$') { $algorithm = 'MD5' }
-                elseif ($expected -match '^[a-fA-F0-9]{64}$') { $algorithm = 'SHA256' }
-                else { throw 'Unexpected OSC checksum format' }
-                if ((Get-Item -LiteralPath $archive).Length -ne [long]$asset.size -or (Get-FileHash -LiteralPath $archive -Algorithm $algorithm).Hash -ine $expected) { throw "Checksum/size mismatch: $($app.id)" }
-                $verified = $true
-            }
-            $boots = @(Expand-SafeArchive $archive $stage $seen)
-            $report += [pscustomobject]@{ id=$app.id; url=$url; sha256=(Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant(); osc_checksum_verified=$verified; boot_files=$boots }
-        }
-        foreach ($dir in $Dirs) { [void][IO.Directory]::CreateDirectory((Join-Path $stage $dir)) }
-        $utf8 = New-Object Text.UTF8Encoding($false)
-        [IO.File]::WriteAllText((Join-Path $stage 'wii-retro-manifest.json'),(ConvertTo-Json -InputObject @($report) -Depth 6),$utf8)
-        [IO.File]::WriteAllText((Join-Path $stage 'WII-RETRO-README.txt'),'Personal SD build. Third-party licenses apply. No commercial games, BIOS or firmware intentionally added. Upstream packages may contain demo assets. No system modifications by this installer.',$utf8)
-        Write-Status 'All archives staged. Writing output...'
-        Write-OutputPackage $stage $Target $Kind
-        Write-Status "Done: $Target"
-    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
-}
-
-try {
-    if (-not $Mode) {
-        Write-Host '=== Wii Retro Kit 0.5.0 ===' -ForegroundColor Cyan
-        Write-Host '1. Download automatically'
-        Write-Host '2. Use existing ZIP files (offline)'
-        Write-Host '0. Exit'
-        $choice = Read-Host 'Source'
-        if ($choice -eq '0') { exit 0 }
-        if ($choice -eq '2') { $Local = (Read-Host 'Folder with nine ZIPs').Trim('"') }
-        elseif ($choice -ne '1') { throw 'Invalid source selection' }
-        if ($choice -eq '2' -and -not $Local) { throw 'Local folder required' }
-        Write-Host '1. Create ZIP'
-        Write-Host '2. Prepare empty SD card'
-        $choice = Read-Host 'Output'
-        if ($choice -eq '1') { $Mode='Zip' }
-        elseif ($choice -eq '2') { $Mode='SD' }
-        else { throw 'Invalid output selection' }
-        $Destination = (Read-Host 'Destination path (new ZIP or empty SD folder)').Trim('"')
-        if (-not $Destination) { throw 'Destination required' }
-        if ((Read-Host "Prepare $Destination without overwriting existing files? [y/N]") -ine 'y') { exit 0 }
-    }
-    if (-not $Destination) { throw 'Destination required' }
-    Invoke-Prepare $Mode $Destination $Local
-    exit 0
-} catch {
-    Write-Host ("Error: " + $_.Exception.Message) -ForegroundColor Red
-    exit 1
-}
-) { $algorithm = 'SHA256' }
+        if ($expected -match '^[a-fA-F0-9]{32}$') { $algorithm = 'MD5' }
+        elseif ($expected -match '^[a-fA-F0-9]{64}$') { $algorithm = 'SHA256' }
         else { throw 'Unexpected OSC checksum format' }
         $actual = (Get-FileHash -LiteralPath $archive -Algorithm $algorithm).Hash
         $size = (Get-Item -LiteralPath $archive).Length
@@ -363,10 +214,6 @@ function Invoke-Prepare([string]$Kind,[string]$Target,[string]$Folder) {
         else {
             Write-Status 'Online: Open Shop Channel'
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            $catalogFile = Join-Path $temp 'catalog.json'
-            Get-RemoteFile $Catalog $catalogFile 16MB
-            $index = @{}
-            foreach ($entry in @((Get-Content -LiteralPath $catalogFile -Raw | ConvertFrom-Json))) { $index[$entry.slug] = $entry }
         }
         $i = 0
         foreach ($app in $Apps) {
@@ -376,16 +223,9 @@ function Invoke-Prepare([string]$Kind,[string]$Target,[string]$Folder) {
             $url = $app.url
             if ($Folder) { $archive = $localFiles[$app.id] }
             else {
-                if (-not $index.ContainsKey($app.id)) { throw "Missing OSC app: $($app.id)" }
-                $asset = $index[$app.id].assets.archive
-                $url = $asset.url
-                $archive = Join-Path $temp ($app.id + '.zip')
-                Get-RemoteFile $url $archive $Limit
-                $expected = [string]$asset.hash
-                if ($expected -match '^[a-fA-F0-9]{32}$') { $algorithm = 'MD5' }
-                elseif ($expected -match '^[a-fA-F0-9]{64}$') { $algorithm = 'SHA256' }
-                else { throw 'Unexpected OSC checksum format' }
-                if ((Get-Item -LiteralPath $archive).Length -ne [long]$asset.size -or (Get-FileHash -LiteralPath $archive -Algorithm $algorithm).Hash -ine $expected) { throw "Checksum/size mismatch: $($app.id)" }
+                $downloaded = Get-VerifiedArchive $app $temp
+                $archive = $downloaded.path
+                $url = $downloaded.url
                 $verified = $true
             }
             $boots = @(Expand-SafeArchive $archive $stage $seen)

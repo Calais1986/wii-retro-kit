@@ -2,8 +2,10 @@
 
 **Download. Prepare. Play.**
 
-[![Windows BAT](https://img.shields.io/badge/Download-Windows%20BAT-0078D4?style=for-the-badge&logo=windows)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows.zip)
-[![Linux and macOS](https://img.shields.io/badge/Download-Linux%20%2F%20macOS-555555?style=for-the-badge)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Linux-macOS.zip)
+[![Windows BAT](https://img.shields.io/badge/Download-Windows%20BAT-0078D4?style=for-the-badge&logo=windows)](https://github.com/Calais1986/wii-retro-kit/releases)
+[![Linux and macOS](https://img.shields.io/badge/Download-Linux%20%2F%20macOS-555555?style=for-the-badge)](https://github.com/Calais1986/wii-retro-kit/releases)
+
+**v0.5.0 release pending automated tests.** The buttons open the Releases page until the platform ZIPs are published. [Development source](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip) is available for testing only.
 
 [All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#quick-start)
 
