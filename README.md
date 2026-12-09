@@ -6,6 +6,10 @@ A platform-independent Homebrew SD distribution for original Nintendo Wii consol
 
 > **Development status:** v0.4.0 adds a local automatic downloader and SD/ZIP installer. The nine supplied real packages passed local ZIP and directory builds; live download and Wii hardware behavior still need testing. No third-party binaries are hosted in this repository.
 
+## Windows standalone executable (preview)
+
+The [Build Windows EXE workflow](https://github.com/Calais1986/wii-retro-kit/actions/workflows/windows-exe.yml) builds a Windows x64 standalone installer using PyInstaller. After a successful run, sign in to GitHub and download the `Wii-Retro-Kit-Windows-x64` artifact, extract it, and launch `Wii-Retro-Kit.exe`. Python is bundled. The archive includes runtime notices and an SHA-256 checksum. The executable is unsigned and may trigger Windows SmartScreen; verify its provenance and checksum. Only our installer and its runtime are bundled, not the Wii applications.
+
 ## Quick start
 
 1. Download this repository via [Code → Download ZIP](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip) and extract it.
@@ -25,7 +29,7 @@ python installer.py --sd /path/to/empty-sd
 python installer.py --local upstream --zip Wii-Retro-Kit-local.zip
 ```
 
-No external Python packages are needed for the desktop installer. Linux distributions may require their python3-tk package. Android can use the command-line installer in a compatible Python environment; no Android GUI or standalone executable is included yet.
+No external Python packages are needed for the desktop installer. Linux distributions may require their python3-tk package. Android can use the command-line installer in a compatible Python environment; no Android GUI or APK is included yet.
 
 See the [installer documentation](docs/INSTALLER.md).
 
