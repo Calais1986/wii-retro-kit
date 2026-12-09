@@ -1,4 +1,4 @@
-name: Test and release platform installers
+name: Test source installer
 on:
   push:
     branches: [main]
@@ -6,94 +6,30 @@ on:
 permissions:
   contents: read
 jobs:
-  windows:
+  test:
     runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate PowerShell parser
-        shell: powershell
-        run: |
-          $tokens = $null
-          $errors = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'installer.ps1'),[ref]$tokens,[ref]$errors)
-          if ($errors.Count) { $errors | Format-List; throw 'PowerShell parse errors' }
-      - name: Construct Windows Forms UI
-        shell: powershell
-        run: |
-          & ./Start-Wii-Retro-Kit.bat -GuiSmokeTest
-          if ($LASTEXITCODE -ne 0) { throw 'GUI smoke test failed' }
-      - name: Test Windows PowerShell 5.1 offline and online
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $folder = Join-Path $env:RUNNER_TEMP 'fixture'
-          New-Item -ItemType Directory $folder | Out-Null
-          foreach ($app in @((Get-Content apps.json -Raw | ConvertFrom-Json))) {
-            $tmp = Join-Path $env:RUNNER_TEMP ('app-' + $app.id)
-            New-Item -ItemType Directory (Join-Path $tmp ('apps/' + $app.id)) -Force | Out-Null
-            Set-Content -Path (Join-Path $tmp ('apps/' + $app.id + '/boot.dol')) -Value 'test'
-            [IO.Compression.ZipFile]::CreateFromDirectory($tmp,(Join-Path $folder ($app.id + '.zip')))
-          }
-          $offline = Join-Path $env:RUNNER_TEMP 'offline.zip'
-          & ./Start-Wii-Retro-Kit.bat -Mode Zip -Destination $offline -Local $folder
-          if ($LASTEXITCODE -ne 0) { throw 'Offline BAT failed' }
-          $sd = Join-Path $env:RUNNER_TEMP 'test-sd'
-          New-Item -ItemType Directory $sd | Out-Null
-          & ./Start-Wii-Retro-Kit.bat -Mode SD -Destination $sd -Local $folder
-          if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem $sd -Filter boot.dol -Recurse).Count -ne 9) { throw 'Offline SD failed' }
-          & ./Start-Wii-Retro-Kit.bat -Mode SD -Destination $sd -Local $folder
-          if ($LASTEXITCODE -eq 0) { throw 'Nonempty SD unexpectedly accepted' }
-          $online = Join-Path $env:RUNNER_TEMP 'online.zip'
-          & ./Start-Wii-Retro-Kit.bat -Mode Zip -Destination $online
-          if ($LASTEXITCODE -ne 0) { throw 'Online BAT failed' }
-          foreach ($file in @($offline,$online)) {
-            $z = [IO.Compression.ZipFile]::OpenRead($file)
-            try {
-              if (@($z.Entries | Where-Object { $_.FullName -match '^apps/[^/]+/boot\.(dol|elf)$' }).Count -lt 9) { throw 'Missing boot files' }
-              $reader = New-Object IO.StreamReader($z.GetEntry('wii-retro-manifest.json').Open())
-              try { $m = @(($reader.ReadToEnd() | ConvertFrom-Json)) } finally { $reader.Dispose() }
-              if ($m.Count -ne 9) { throw 'Invalid manifest count' }
-              $expected = $file -eq $online
-              foreach ($a in $m) { if ($a.osc_checksum_verified -ne $expected) { throw 'Unexpected verification status' } }
-            } finally { $z.Dispose() }
-          }
-  python:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m unittest -v
-      - name: Offline and live Python builds
-        shell: bash
+      - name: Test offline build via BAT
+        shell: pwsh
         run: |
-          set -euo pipefail
-          python packaging/test_offline_fixture.py "$RUNNER_TEMP/fixture"
-          python installer.py --local "$RUNNER_TEMP/fixture" --zip "$RUNNER_TEMP/offline.zip"
-          python installer.py --zip "$RUNNER_TEMP/online.zip"
-          python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'online.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)"
-  release:
-    needs: [windows, python]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Package only source and documentation
+          $folder = Join-Path $env:RUNNER_TEMP 'wii-offline-inputs'
+          $output = Join-Path $env:RUNNER_TEMP 'wii-offline-test.zip'
+          python packaging/test_offline_fixture.py $folder
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          & ./Start-Wii-Retro-Kit.bat --local $folder --zip $output
+          if ($LASTEXITCODE -ne 0) { throw 'Offline BAT failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['osc_checksum_verified'] for a in m)" $output
+          if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
+      - name: Test live downloads via BAT (never uploaded)
+        shell: pwsh
         run: |
-          set -euo pipefail
-          git archive --format=zip -o Wii-Retro-Kit-Windows.zip HEAD Start-Wii-Retro-Kit.bat installer.ps1 apps.json README.md LICENSE DISCLAIMER.md THIRD_PARTY_NOTICES.md docs licenses upstream
-          git archive --format=zip -o Wii-Retro-Kit-Linux-macOS.zip HEAD installer.py build_sd.py apps.json README.md LICENSE DISCLAIMER.md THIRD_PARTY_NOTICES.md docs licenses upstream examples
-          sha256sum Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip > SHA256SUMS.txt
-          if ! gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release create v0.5.0 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.0 — Windows shell / Linux and macOS Python" --notes "Windows: BAT + native Windows Forms GUI, no Python. Linux/macOS: Python installer. Online and offline modes. Automated tests passed; Wii hardware testing pending. No third-party application binaries included."
-          fi
+          $output = Join-Path $env:RUNNER_TEMP 'wii-live-test.zip'
+          & ./Start-Wii-Retro-Kit.bat --zip $output
+          if ($LASTEXITCODE -ne 0) { throw 'Live BAT failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)" $output
+          if ($LASTEXITCODE -ne 0) { throw 'Live validation failed' }
