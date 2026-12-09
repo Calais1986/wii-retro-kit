@@ -1,0 +1,112 @@
+{
+  "review_date": "2026-12-09",
+  "status": "evidence_only_not_release_clearance",
+  "release_candidates": [
+    {
+      "id": "usbloader_gx",
+      "repository": "wiidev/usbloadergx",
+      "tag": "v4.0-r1283",
+      "commit": "e25c4f3501ed957b7db73f79c51fdf00715ab2e2",
+      "source_tree": "https://github.com/wiidev/usbloadergx/tree/e25c4f3501ed957b7db73f79c51fdf00715ab2e2",
+      "release_asset": "https://github.com/wiidev/usbloadergx/releases/download/v4.0-r1283/usbloadergx_r1283.zip",
+      "asset_sha256": "83e3fa9e18fd715c9617125d674b4b965eddff2ee8c54f11394c0bbc04a421a2",
+      "supplied_dol_sha256": "14137000ec91a09863a390e8d40f545c797d1fb7bf877f58e80d965aa87f085b",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "snes9xgx",
+      "repository": "dborth/snes9xgx",
+      "tag": "5.0.6",
+      "commit": "8f563d39815816ad2c34c9db78d95e094e0137f7",
+      "source_tree": "https://github.com/dborth/snes9xgx/tree/8f563d39815816ad2c34c9db78d95e094e0137f7",
+      "release_asset": "https://github.com/dborth/snes9xgx/releases/download/5.0.6/Snes9xGX-5.0.6-Wii.zip",
+      "asset_sha256": "37e869691c23ef91f3238f174f594c175d42db6c14e88a11dc90dcd4e275668b",
+      "supplied_dol_sha256": "78d984a6b7720bc84b2483d6aede02838b9b369fb78202bf30b7b58298e0a40a",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "fceugx",
+      "repository": "dborth/fceugx",
+      "tag": "4.0.5",
+      "commit": "163d2366a53c8d144f316cc1a4bd777fb7766b9d",
+      "source_tree": "https://github.com/dborth/fceugx/tree/163d2366a53c8d144f316cc1a4bd777fb7766b9d",
+      "release_asset": "https://github.com/dborth/fceugx/releases/download/4.0.5/FCEUltraGX-4.0.5-Wii.zip",
+      "asset_sha256": "8a1d18d4cac6366b52ce4145c9e34c9b81617632f20afd1f2c91b4abbe58398a",
+      "supplied_dol_sha256": "35b0e49e5e2e961ebae46c7fddf7c8ec95e3219da5ab576beee98d056d8c937c",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "vbagx",
+      "repository": "dborth/vbagx",
+      "tag": "3.0.6",
+      "commit": "085a459689e76775c1150f6016e5bccec4352e96",
+      "source_tree": "https://github.com/dborth/vbagx/tree/085a459689e76775c1150f6016e5bccec4352e96",
+      "release_asset": "https://github.com/dborth/vbagx/releases/download/3.0.6/VisualBoyAdvanceGX-3.0.6-Wii.zip",
+      "asset_sha256": "3fa544c75545f42e3a9e2bb884330d59e4ba04bab6df6f0ec3f543298223c729",
+      "supplied_dol_sha256": "b7d74d3459cb5583a45cacb1b16c98fb43d11eff1590940ba742f41b24c757e3",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "not64",
+      "repository": "extremscorner/not64",
+      "tag": "20260410",
+      "commit": "d35a7a1c454eca973995939dbca3f06725cf4a6e",
+      "source_tree": "https://github.com/extremscorner/not64/tree/d35a7a1c454eca973995939dbca3f06725cf4a6e",
+      "release_asset": "https://github.com/extremscorner/not64/releases/download/20260410/mupen64-20260410.zip",
+      "asset_sha256": "168f32b9fd659cae1bdca218afc6fdb4050fb73737c0e05954d3c1c757e68560",
+      "supplied_dol_sha256": "d474fb72b5c211656805c1a83f508a1cd4814ee5e432e71f295640425390868a",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "WiiStation",
+      "repository": "xjsxjs197/WiiSXRX_2022",
+      "tag": "WiiStation_Ver3.2",
+      "commit": "8d8e75ad0ee4e172871d00199d24eb07e6fcc474",
+      "source_tree": "https://github.com/xjsxjs197/WiiSXRX_2022/tree/8d8e75ad0ee4e172871d00199d24eb07e6fcc474",
+      "release_asset": "https://github.com/xjsxjs197/WiiSXRX_2022/releases/download/WiiStation_Ver3.2/WiiStation_Ver3.2.zip",
+      "asset_sha256": null,
+      "supplied_dol_sha256": "8ad9ef7d19d7236fef55cbf062fce2d6e573fabf118103c27903df57c49e831f",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    }
+  ],
+  "matched_tracked_binaries": [
+    {
+      "id": "Nintendont",
+      "repository": "FIX94/Nintendont",
+      "commit": "7a183459939653cb7bcf59ab137c2758a9f9fae0",
+      "path": "loader/loader.dol",
+      "git_blob_sha1": "7c6096f79443aca8a2eba3913b3e692531b9d19f",
+      "supplied_dol_sha256": "d56e3bda5235dc6ccfd90321a482b00b89fe6e2524933cc19458bda50c42b31e",
+      "binary_match_verified": true,
+      "corresponding_source_complete": false,
+      "redistribution_cleared": false
+    },
+    {
+      "id": "genplus-gx",
+      "repository": "ekeeke/Genesis-Plus-GX",
+      "commit": "2499cd3e3d1d8b7d0130d8b2825adb4cc608b2c0",
+      "path": "builds/genplus_wii.dol",
+      "git_blob_sha1": "6342aeb670ae53c5818d55028929ac445e862517",
+      "supplied_dol_sha256": "38fc68a594de1707fbc047247c5944ae5113ed136baea7530f1909775b128073",
+      "binary_match_verified": true,
+      "corresponding_source_complete": false,
+      "redistribution_cleared": false
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "homebrew_browser",
+      "repository": "OpenShopChannel/OSCHomebrewBrowser",
+      "archive": "https://hbbarchive.oscwii.org/homebrew_browser_v0.3.9e.zip",
+      "supplied_dol_sha256": "4ef977fdd4d980ab51d24e45e9735665afd5cdd990d1aa4cc0d73721dcf53e4e",
+      "binary_match_verified": false,
+      "redistribution_cleared": false
+    }
+  ]
+}
