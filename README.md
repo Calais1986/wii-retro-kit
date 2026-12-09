@@ -2,13 +2,23 @@
 
 **Download. Prepare. Play.**
 
+[![Download for Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip)
+
+[All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#windows-standalone-executable-preview)
+
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
 > **Development status:** v0.4.0 adds a local automatic downloader and SD/ZIP installer. The nine supplied real packages passed local ZIP and directory builds; live download and Wii hardware behavior still need testing. No third-party binaries are hosted in this repository.
 
 ## Windows standalone executable (preview)
 
-The [Build Windows EXE workflow](https://github.com/Calais1986/wii-retro-kit/actions/workflows/windows-exe.yml) builds a Windows x64 standalone installer using PyInstaller. After a successful run, sign in to GitHub and download the `Wii-Retro-Kit-Windows-x64` artifact, extract it, and launch `Wii-Retro-Kit.exe`. Python is bundled. The archive includes runtime notices and an SHA-256 checksum. The executable is unsigned and may trigger Windows SmartScreen; verify its provenance and checksum. Only our installer and its runtime are bundled, not the Wii applications.
+1. [Download the Windows x64 installer ZIP](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip) from the public Releases page. No GitHub account or Python installation is required.
+2. Extract the ZIP and open `Wii-Retro-Kit.exe`.
+3. Choose **Prepare SD card** or **Create ZIP**, then follow the on-screen instructions.
+
+The archive includes runtime notices and an executable SHA-256 checksum. A separate ZIP checksum is available under [Releases](https://github.com/Calais1986/wii-retro-kit/releases). The executable is unsigned and may trigger Windows SmartScreen; verify its provenance and checksum. Only our installer and its runtime are bundled, not the Wii applications.
+
+Developer builds are available through the [Build Windows EXE workflow](https://github.com/Calais1986/wii-retro-kit/actions/workflows/windows-exe.yml).
 
 ## Quick start
 
