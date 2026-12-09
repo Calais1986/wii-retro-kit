@@ -1,0 +1,25 @@
+# Installer v0.4.0
+
+## Architecture
+
+The installer reads the nine app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v3/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
+
+The desktop interface uses Python Tkinter; no third-party Python packages are required. The CLI works without Tkinter. It supports creating a ZIP or writing to an existing empty directory. It does not format storage, choose a physical drive automatically, install system software or replace existing files. On write failure, the installer attempts to remove only files and directories it created; interruption or device failure can leave partial output. Always back up an existing SD card.
+
+The --local option uses user-provided archives from the upstream directory instead of network downloads. Local inputs receive recorded SHA-256 hashes and ZIP/path checks but no online catalog checksum comparison.
+
+## Distribution
+
+Only our MIT integration code, launcher and documentation are published. All nine homebrew applications are fetched by the user's machine directly from the third-party distributor. Upstream license notices and original archive contents are retained. The installer does not add commercial ROMs or BIOS; upstream archives may include demo assets. The existing binary-release compliance checklist remains applicable if we ever publish a preassembled binary distribution.
+
+## Validation
+
+- Local mode tested with the nine supplied real archives: ZIP created and CRC validated.
+- Direct output to an empty test directory produced nine boot.dol files.
+- Nonempty SD target and existing ZIP target were rejected.
+- Four existing archive unit tests passed.
+- Additional tests cover a simulated online download, checksum mismatch, FAT path aliases and nonempty destinations.
+- Actual OSC network access could not be tested from the development environment because DNS resolution failed.
+- Desktop GUI, physical SD media and Wii hardware behavior remain unverified. Python/Tk availability varies by platform.
+
+Use `python -m unittest -v` to run the test suite. No compiled standalone Windows EXE, macOS app or Android APK is published in this version.
