@@ -104,6 +104,10 @@ Use `--only` followed by app IDs to build a subset. The builder checks archive p
 
 Android is one optional build environment; see [Android example](examples/android/README.md). A CI build is planned; no workflow run is verified for this repository.
 
+## Disclaimer
+
+Wii Retro Kit is an independent community project, not affiliated with Nintendo, Sony or Sega. MIT applies to the original integration code and documentation only. Third-party software retains its own terms. See the [full disclaimer](DISCLAIMER.md) for lawful use, warranty, rights-holder contact and redistribution conditions.
+
 ## Status and licenses
 
 The public repository remains source-only pending upstream licensing and hardware validation. The first personal package was built successfully from nine actual supplied ZIPs, and four synthetic unit tests passed. Exact corresponding upstream source revisions, authenticity, controller behavior and hardware compatibility still require validation. See [upstream audit](docs/UPSTREAM-AUDIT.md). MIT covers the integration code, not third-party applications. Review [distribution policy](docs/DISTRIBUTION.md) before publishing binaries, including ZIP archives in the public repository. No commercial games, BIOS or Nintendo firmware are intentionally added. The original Not64 archive includes a demo-like ROM and data ISO whose contents and redistribution rights still require review.
