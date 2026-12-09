@@ -1,10 +1,33 @@
-# Wii Retro Kit — v0.2.0
+# Wii Retro Kit — v0.4.0 installer preview
 
-**Download. Extract. Play.**
+**Download. Prepare. Play.**
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
-> **Development status:** the first complete personal SD package (v0.3.0 test build) has been assembled from all nine supplied archives. ZIP integrity and basic executable structure checks passed. Hardware tests and public binary redistribution review remain pending. See the [upstream audit](docs/UPSTREAM-AUDIT.md).
+> **Development status:** v0.4.0 adds a local automatic downloader and SD/ZIP installer. The nine supplied real packages passed local ZIP and directory builds; live download and Wii hardware behavior still need testing. No third-party binaries are hosted in this repository.
+
+## Quick start
+
+1. Download this repository via [Code → Download ZIP](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip) and extract it.
+2. Install Python 3 with Tcl/Tk support if not already available.
+3. On Windows, double-click **Start-Wii-Retro-Kit.bat**. On Linux/macOS, run `python3 installer.py`.
+4. Choose **Prepare SD card** (an existing, empty FAT32 SD card/folder) or **Create ZIP** (a new ZIP filename).
+5. Confirm the destination. The installer downloads all nine apps from the Open Shop Channel catalog, checks the advertised archive sizes/checksums, validates archive paths and stages the contents before writing output.
+6. If creating a ZIP, extract it to the root of your SD card. Safely eject the card and open Homebrew Channel on your Wii.
+
+The installer never formats storage or overwrites existing files. If the SD card has hidden system folders or other files, use a fresh folder/ZIP and copy the result after backing up the card. The installer does not install cIOS, WADs, channels or firmware. Checksums help detect corruption, not establish publisher authenticity. The online catalog follows current upstream versions, not the historical audited build.
+
+### Command line
+
+```sh
+python installer.py --zip Wii-Retro-Kit.zip
+python installer.py --sd /path/to/empty-sd
+python installer.py --local upstream --zip Wii-Retro-Kit-local.zip
+```
+
+No external Python packages are needed for the desktop installer. Linux distributions may require their python3-tk package. Android can use the command-line installer in a compatible Python environment; no Android GUI or standalone executable is included yet.
+
+See the [installer documentation](docs/INSTALLER.md).
 
 ## Target systems
 
@@ -41,9 +64,9 @@ This kit is not a softmod installer. It does not install new cIOS, FAKEMOTE, WAD
 
 ### 2. Install the completed SD package
 
-Once a validated binary distribution is available:
+After generating your local SD package:
 
-1. Download `Wii-Retro-Kit.zip`. GitHub's **Code > Download ZIP** downloads source code, not the finished SD package.
+1. Generate `Wii-Retro-Kit.zip` with the installer above. GitHub's **Code > Download ZIP** downloads source code, not the finished SD package.
 2. Back up your existing SD card or use a separate FAT32 card.
 3. Extract the package directly to the root of the SD card, without an extra enclosing directory.
 4. Check for `apps/<application>/boot.dol` or `boot.elf`.
@@ -102,7 +125,7 @@ python build_sd.py --local upstream --output dist/Wii-Retro-Kit.zip
 
 Use `--only` followed by app IDs to build a subset. The builder checks archive paths, boot files and conflicts and records SHA-256 digests in a build manifest. These digests identify downloaded inputs; they do not prove upstream authenticity. It does not produce a completed package if an input fails. Choose a new output filename if one already exists.
 
-Android is one optional build environment; see [Android example](examples/android/README.md). A CI build is planned; no workflow run is verified for this repository.
+The original builder remains available for advanced use. The installer is the recommended entry point. Android is an optional CLI build environment; see [Android example](examples/android/README.md). No public binary CI artifact is planned under the source-only distribution model.
 
 ## Third-party licensing
 
