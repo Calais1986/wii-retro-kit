@@ -1,0 +1,14 @@
+# Local upstream archives and personal builds — do not commit before rights review
+/upstream/*
+!/upstream/README.md
+/dist/
+*.zip
+*.7z
+*.rar
+*.dol
+*.elf
+*.iso
+*.wbfs
+*.wbf1
+*.wad
+__pycache__/
