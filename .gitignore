@@ -12,3 +12,8 @@
 *.wbf1
 *.wad
 __pycache__/
+
+# Do not distribute frozen installers
+*.exe
+*.msi
+/build/

@@ -1,8 +1,8 @@
-# Installer v0.4.2
+# Installer v0.4.3
 
 ## Architecture
 
-The installer reads the nine app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v3/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
+The installer reads the nine app IDs from apps.json, queries the official [Open Shop Channel catalog](https://hbb1.oscwii.org/api/v4/contents), downloads the archive URLs reported by that catalog, compares each size and advertised MD5 or SHA-256 checksum, and records the SHA-256 of every archive. All apps are staged locally before writing the user's destination. See [OSC API documentation](https://docs.oscwii.org/repository-manager/api/retrieving-contents).
 
 The desktop interface uses Python Tkinter; no third-party Python packages are required. The CLI works without Tkinter. It supports creating a ZIP or writing to an existing empty directory. It does not format storage, choose a physical drive automatically, install system software or replace existing files. On write failure, the installer attempts to remove only files and directories it created; interruption or device failure can leave partial output. Always back up an existing SD card.
 
@@ -25,4 +25,4 @@ Only our MIT integration code, launcher and documentation are published. All nin
 - Actual OSC network access could not be tested from the development environment because DNS resolution failed.
 - Desktop GUI, physical SD media and Wii hardware behavior remain unverified. Python/Tk availability varies by platform.
 
-Use `python -m unittest -v` to run the test suite. The Windows x64 EXE is built in CI; v0.4.1 passed live download validation. The v0.4.2 pipeline adds a frozen offline fixture test. No macOS standalone app or Android APK is published yet.
+Use `python -m unittest -v` to run the test suite. Versions 0.4.1 and 0.4.2 passed live download tests on GitHub Actions; v0.4.2 also passed the frozen offline fixture test. Starting with v0.4.3, the Windows entry point is `Start-Wii-Retro-Kit.bat` and Python 3.10+ with Tcl/Tk is required. No standalone executable is distributed. CI tests source directly; hardware and desktop GUI testing remain pending.

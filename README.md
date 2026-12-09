@@ -1,35 +1,25 @@
-# Wii Retro Kit — v0.4.2 installer preview
+# Wii Retro Kit — v0.4.3
 
 **Download. Prepare. Play.**
 
-[![Download for Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip)
+[![Download Wii Retro Kit](https://img.shields.io/badge/Download-Windows%20BAT-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip)
 
-[All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#windows-standalone-executable-preview)
+[All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#quick-start)
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
-> **Development status:** v0.4.0 adds a local automatic downloader and SD/ZIP installer. The nine supplied real packages passed local ZIP and directory builds; live download and Wii hardware behavior still need testing. No third-party binaries are hosted in this repository.
-
-## Windows standalone executable (preview)
-
-**Version note:** v0.4.1 fixed the OSC API v3 metadata error and passed the nine-application live download test. v0.4.2 adds a graphical offline source selector; its release is gated on automated offline and online integration tests.
-
-1. [Download the Windows x64 installer ZIP](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip) from the public Releases page. No GitHub account or Python installation is required.
-2. Extract the ZIP and open `Wii-Retro-Kit.exe`.
-3. Choose **Download automatically** or **Use existing ZIP files (offline)** (v0.4.2 or newer). Select **Prepare SD card** or **Create ZIP** and follow the instructions. For offline mode, select the folder containing the nine original ZIP files listed in [upstream](upstream/README.md).
-
-The archive includes runtime notices and an executable SHA-256 checksum. A separate ZIP checksum is available under [Releases](https://github.com/Calais1986/wii-retro-kit/releases). The executable is unsigned and may trigger Windows SmartScreen; verify its provenance and checksum. Only our installer and its runtime are bundled, not the Wii applications.
-
-Developer builds are available through the [Build Windows EXE workflow](https://github.com/Calais1986/wii-retro-kit/actions/workflows/windows-exe.yml).
+> **Development status:** v0.4.3 uses the open Python installer with a Windows BAT launcher, replacing the unsigned standalone EXE. Online and offline package preparation are retained. The v0.4.2 executable passed automated online and offline tests; Wii hardware testing is still pending. No third-party Wii binaries are hosted in this repository.
 
 ## Quick start
 
 1. Download this repository via [Code → Download ZIP](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip) and extract it.
-2. Install Python 3 with Tcl/Tk support if not already available.
+2. Install [Python 3.10 or newer](https://www.python.org/downloads/) with Tcl/Tk support if not already available. No extra Python packages are needed.
 3. On Windows, double-click **Start-Wii-Retro-Kit.bat**. On Linux/macOS, run `python3 installer.py`.
-4. Choose **Prepare SD card** (an existing, empty FAT32 SD card/folder) or **Create ZIP** (a new ZIP filename).
-5. Confirm the destination. The installer downloads all nine apps from the Open Shop Channel catalog, checks the advertised archive sizes/checksums, validates archive paths and stages the contents before writing output.
+4. Choose **Download automatically** or **Use existing ZIP files (offline)**, then **Prepare SD card** (an existing, empty FAT32 SD card/folder) or **Create ZIP** (a new ZIP filename). For offline mode, select the folder containing the [nine original ZIP archives](upstream/README.md).
+5. Confirm the destination. Online mode downloads all nine apps from Open Shop Channel and checks the advertised sizes/checksums; offline mode reuses your archives without a network request. Both modes validate archive paths and stage the contents before writing output.
 6. If creating a ZIP, extract it to the root of your SD card. Safely eject the card and open Homebrew Channel on your Wii.
+
+The project no longer distributes a standalone Windows EXE. The BAT launches your existing Python installation; Windows may still show a downloaded-script or publisher warning depending on security policy. Do not disable security protections.
 
 The installer never formats storage or overwrites existing files. If the SD card has hidden system folders or other files, use a fresh folder/ZIP and copy the result after backing up the card. The installer does not install cIOS, WADs, channels or firmware. Checksums help detect corruption, not establish publisher authenticity. The online catalog follows current upstream versions, not the historical audited build.
 
@@ -43,7 +33,7 @@ python installer.py --local upstream --zip Wii-Retro-Kit-local.zip
 
 No external Python packages are needed for the desktop installer. Linux distributions may require their python3-tk package. Android can use the command-line installer in a compatible Python environment; no Android GUI or APK is included yet.
 
-See the [installer documentation](docs/INSTALLER.md) and [code signing status](docs/CODE-SIGNING.md).
+See the [installer documentation](docs/INSTALLER.md).
 
 ## Target systems
 

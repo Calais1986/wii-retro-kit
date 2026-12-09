@@ -1,0 +1,46 @@
+name: Retire standalone EXE releases
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/retire-exe.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Remove only superseded installer assets and update historical notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tag in v0.4.0 v0.4.1 v0.4.2; do
+            gh release view "$tag" --json assets --jq '.assets[].name' | while IFS= read -r name; do
+              case "$name" in
+                Wii-Retro-Kit-Windows-x64.zip|Wii-Retro-Kit-Windows-x64.zip.sha256)
+                  gh release delete-asset "$tag" "$name" --yes ;;
+              esac
+            done
+            gh release edit "$tag" --notes "Historical source snapshot. The standalone EXE download has been retired. Use the BAT/Python installer from the project homepage: https://github.com/$GH_REPO ."
+          done
+      - name: Remove old EXE workflow artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in 48329413439 48331117645 48332210702; do
+            gh api "repos/$GH_REPO/actions/runs/$run/artifacts" --paginate --jq '.artifacts[] | select(.name == "Wii-Retro-Kit-Windows-x64") | .id' | while IFS= read -r id; do
+              gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id"
+            done
+          done
+      - name: Publish source-only release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view v0.4.3 >/dev/null 2>&1; then
+            gh release create v0.4.3 --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.4.3 — BAT/Python" --notes "Download Source code (zip), extract it and launch Start-Wii-Retro-Kit.bat. Python 3.10+ with Tcl/Tk is required. Online and offline modes are retained. No standalone EXE or emulator binaries are distributed. See the project README for instructions."
+          fi

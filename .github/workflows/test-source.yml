@@ -1,0 +1,35 @@
+name: Test source installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - name: Test offline build via BAT
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'wii-offline-inputs'
+          $output = Join-Path $env:RUNNER_TEMP 'wii-offline-test.zip'
+          python packaging/test_offline_fixture.py $folder
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          & ./Start-Wii-Retro-Kit.bat --local $folder --zip $output
+          if ($LASTEXITCODE -ne 0) { throw 'Offline BAT failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['osc_checksum_verified'] for a in m)" $output
+          if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
+      - name: Test live downloads via BAT (never uploaded)
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'wii-live-test.zip'
+          & ./Start-Wii-Retro-Kit.bat --zip $output
+          if ($LASTEXITCODE -ne 0) { throw 'Live BAT failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)" $output
+          if ($LASTEXITCODE -ne 0) { throw 'Live validation failed' }
