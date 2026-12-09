@@ -12,6 +12,8 @@ A platform-independent Homebrew SD distribution for original Nintendo Wii consol
 
 ## Windows standalone executable (preview)
 
+**Known issue in v0.4.0:** the OSC v3 catalog can fail with `Homebrew Browser: 'assets'`. The v0.4.1 hotfix uses API v4 and is gated on an actual nine-application download test. Check the release version before running the installer.
+
 1. [Download the Windows x64 installer ZIP](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows-x64.zip) from the public Releases page. No GitHub account or Python installation is required.
 2. Extract the ZIP and open `Wii-Retro-Kit.exe`.
 3. Choose **Prepare SD card** or **Create ZIP**, then follow the on-screen instructions.
