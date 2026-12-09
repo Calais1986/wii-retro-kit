@@ -13,7 +13,7 @@ Choose your operating system on the [Releases page](https://github.com/Calais198
 | Windows 10/11 (64-bit) | **Wii-Retro-Kit-Windows.zip** |
 | Linux / macOS | **Wii-Retro-Kit-Linux-macOS.zip** |
 
-If the new packages are not yet listed, the last published release remains available on [All releases](https://github.com/Calais1986/wii-retro-kit/releases). Do not use GitHub's green Code button to get the Windows package.
+Download the file for your operating system under **Assets**. Do not select **Source code (zip)** or the green **Code** button.
 
 ## 2. Open the installer
 
@@ -52,6 +52,37 @@ Automatic downloads are streamed to a private per-download folder inside `upstre
 | WiiStation | PlayStation |
 
 No commercial ROMs, BIOS or firmware are intentionally added. Use only games you are entitled to use. Controller support varies by emulator.
+
+## 4. Add your games
+
+The generated SD card contains the application folders. Copy your own lawfully obtained games to the matching directory.
+
+| System | Folder | Format |
+| --- | --- | --- |
+| Wii | `/wbfs/Game Name [GAMEID]/GAMEID.wbfs` | WBFS |
+| GameCube | `/games/Game Name [GAMEID]/game.iso` | ISO |
+| NES | `/fceugx/roms/` | NES |
+| SNES | `/snes9xgx/roms/` | SFC, SMC |
+| Game Boy family | `/vbagx/roms/` | GB, GBC, GBA |
+| Sega | `/genplus/roms/` | ROM or supported CD image |
+| Nintendo 64 | `/not64/roms/` | Z64, N64, V64 |
+| PlayStation | `/wiisxrx/isos/` | BIN/CUE or other supported image |
+
+These are suggested paths; check the emulator's storage settings if a game is not found. Wii/GameCube games can use a compatible USB drive. Some systems require a legally obtained BIOS. See the [complete guide](docs/USER-GUIDE.md).
+
+## 5. Play on the Wii
+
+1. Turn off the Wii before inserting the SD card.
+2. Start the Wii and open Homebrew Channel.
+3. Select an emulator. If no apps appear, press 1 and select SD Card.
+4. Choose the SD or USB device and browse for your game.
+5. Configure the controller in the emulator's settings. Wii Remote, Classic Controller and GameCube controller support varies by app. SNES Mini and DualShock 3 support is not guaranteed.
+
+## Offline mode
+
+Download the original application ZIPs yourself using the links in [upstream/README.md](upstream/README.md). Place them, still compressed, in a folder and select that folder in **Use existing ZIP files (offline)**. The names must match the IDs listed there; browser duplicate suffixes such as ` (1)` are accepted when unambiguous. No internet connection is needed for this mode.
+
+If an automatic download fails, use **Select local ZIP** to provide just that application, **Retry** to attempt it again, or **Skip application** to finish without it. You do not have to restart the entire installation. At the end, the application reports what was included and skipped.
 
 ## Help
 

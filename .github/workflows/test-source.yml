@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: wii-retro-kit-main-release
+  cancel-in-progress: true
 jobs:
   windows:
     runs-on: windows-latest
@@ -16,7 +19,7 @@ jobs:
           architecture: x64
       - run: python -m unittest -v
       - run: python packaging/build_portable.py
-      - name: Validate Windows GUI and both build modes
+      - name: Validate Windows GUI and offline build
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -35,13 +38,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Offline failed' }
           python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['upstream_checksum_verified'] for a in m)" $zip
           if ($LASTEXITCODE -ne 0) { throw 'Offline validation failed' }
+          python -c "import shutil; shutil.make_archive('Wii-Retro-Kit-Windows','zip','dist/portable')"
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+      - name: Live upstream download diagnostic
+        continue-on-error: true
+        shell: pwsh
+        run: |
           $live = Join-Path $env:RUNNER_TEMP 'live.zip'
           & (Join-Path $test 'Start-Wii-Retro-Kit.bat') --zip $live
           if ($LASTEXITCODE -ne 0) { throw 'Online failed' }
           python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['upstream_checksum_verified'] for a in m)" $live
           if ($LASTEXITCODE -ne 0) { throw 'Online validation failed' }
-          python -c "import shutil; shutil.make_archive('Wii-Retro-Kit-Windows','zip','dist/portable')"
-          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -59,12 +66,18 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest -v
-      - name: Validate both modes
+      - name: Validate offline build
         shell: bash
         run: |
           set -euo pipefail
           python packaging/test_offline_fixture.py "$RUNNER_TEMP/fixture"
           python installer.py --local "$RUNNER_TEMP/fixture" --zip "$RUNNER_TEMP/offline.zip"
+          python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'offline.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['status']=='included' for a in m)"
+      - name: Live upstream download diagnostic
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
           python installer.py --zip "$RUNNER_TEMP/online.zip"
           python -c "import zipfile,json,os; z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'online.zip')); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['upstream_checksum_verified'] for a in m)"
       - name: Package Linux and macOS
@@ -82,6 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -95,4 +109,30 @@ jobs:
             echo 'Release exists; do not overwrite.'
             exit 0
           fi
-          gh release create v0.5.3 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.3" --notes "Windows 64-bit: extract and double-click Start-Wii-Retro-Kit.bat. Linux/macOS: extract and run python3 installer.py (Python 3.10+ with Tk). Nine applications, online/offline builds, per-app recovery with local ZIP/skip/retry/cancel, streamed downloads and automatic cleanup. Automated Windows GUI, offline and live download checks passed on Windows/Linux/macOS; physical Wii testing pending."
+          gh release create v0.5.3 Wii-Retro-Kit-Windows.zip Wii-Retro-Kit-Linux-macOS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Wii Retro Kit v0.5.3" --notes "Windows 64-bit: extract and double-click Start-Wii-Retro-Kit.bat. Linux/macOS: extract and run python3 installer.py (Python 3.10+ with Tk). Nine applications, online/offline builds, per-app recovery with local ZIP/skip/retry/cancel, streamed downloads and automatic cleanup. Automated Windows GUI, offline and simulated online/recovery tests passed. Live upstream checks are diagnostic and may fail if servers publish inconsistent archives. Use retry, local ZIP or skip. Physical Wii testing pending."
+      - name: Retire obsolete experimental release pages and branches
+        run: |
+          set -euo pipefail
+          # Never remove the previous downloads before the new release exists.
+          gh release view v0.5.3 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Wii-Retro-Kit-Windows.zip
+          gh release view v0.5.3 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Wii-Retro-Kit-Linux-macOS.zip
+          # Stop the obsolete queued v0.5.1 workflow if it is still active.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/48343570218" --jq .status)
+          if [ "$status" != completed ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/48343570218/cancel" || true
+          fi
+          # Preserve historical source tags and archive the three branch tips.
+          for pair in 'experimental/windows-powershell-v0.5.0 archive/powershell-v0.5.0' 'feature/arcade-v0.6.0 archive/arcade-research' 'feature/portable-windows archive/windows-runtime'; do
+            read -r branch tag <<< "$pair"
+            if sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null); then
+              if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+                gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
+              fi
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+            fi
+          done
+          for tag in v0.4.0 v0.4.1 v0.4.2 v0.4.3 v0.4.4-portable-test v0.4.5-portable-test v0.5.1 v0.5.2; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+            fi
+          done
