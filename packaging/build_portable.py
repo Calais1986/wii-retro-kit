@@ -42,6 +42,13 @@ def main():
                     ignore=shutil.ignore_patterns("__pycache__", "test", "tests"))
     for name in ("_tkinter.pyd", "tcl86t.dll", "tk86t.dll"):
         shutil.copy2(FULL / "DLLs" / name, runtime / name)
+    # Tcl/Tk can depend on additional native DLLs in the full CPython distribution.
+    # Preserve the embedded files; supplement only missing DLLs of the same version/arch.
+    for folder in (FULL / "DLLs", FULL):
+        for dll in folder.glob("*.dll"):
+            if not (runtime / dll.name).exists():
+                shutil.copy2(dll, runtime / dll.name)
+                print("Additional native dependency:", dll.name)
     shutil.copytree(FULL / "tcl", runtime / "tcl")
     shutil.copy2(FULL / "LICENSE.txt", runtime / "LICENSE-full.txt")
     # Keep isolated mode: no global site-packages, PATH/registry Python discovery or pip.

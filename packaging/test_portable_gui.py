@@ -1,6 +1,8 @@
 """Construct the real GUI with the isolated runtime, without entering its event loop."""
 import pathlib
 import sys
+import os
+dll_scope = os.add_dll_directory(str(pathlib.Path(sys.executable).parent))
 import tkinter as tk
 import installer
 

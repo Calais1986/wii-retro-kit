@@ -1,3 +1,4 @@
+import sys
 #!/usr/bin/env python3
 """Wii Retro Kit Installer — MIT; downloads and assembles locally."""
 import argparse
@@ -177,6 +178,11 @@ def prepare(destination, mode, local=None, progress=print):
 
 
 def gui():
+    # Keep the DLL directory handle alive for the lifetime of the GUI.
+    dll_scope = None
+    if sys.platform == 'win32' and (Path(sys.executable).parent / 'python313._pth').is_file():
+        import os
+        dll_scope = os.add_dll_directory(str(Path(sys.executable).parent))
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
     root = tk.Tk()
