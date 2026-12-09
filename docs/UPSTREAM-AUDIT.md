@@ -46,3 +46,7 @@ Keep the public repository source-only until redistribution obligations, source 
 ## Next steps
 
 Test on an original Wii with a separate FAT32 SD card, validate application-specific game paths (the supplied Not64 archive uses not64/roms), controller mappings and exact source revisions. No universal controller configuration or hardware test is claimed.
+
+## Follow-up investigation
+
+See [REDISTRIBUTION-REVIEW.md](REDISTRIBUTION-REVIEW.md) and [upstream-provenance.json](upstream-provenance.json). The original OSC recipe for WiiStation 3.2 points to xjsxjs197/WiiSXRX_2022; this supersedes the earlier candidate reference. Six release commits and two matching tracked DOLs were identified, but public binary redistribution remains pending.
