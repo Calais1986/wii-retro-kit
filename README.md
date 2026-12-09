@@ -104,6 +104,14 @@ Use `--only` followed by app IDs to build a subset. The builder checks archive p
 
 Android is one optional build environment; see [Android example](examples/android/README.md). A CI build is planned; no workflow run is verified for this repository.
 
+## Third-party licensing
+
+- [Third-party notices and credits](THIRD_PARTY_NOTICES.md)
+- [License records](licenses/README.md)
+- [Public binary release checklist](docs/RELEASE-CHECKLIST.md)
+
+The public repository is source-only; download upstream archives directly and build locally using the instructions above. The release checklist must be completed before publishing any bundled binaries. The `.gitignore` excludes local archives and build outputs from normal Git staging.
+
 ## Disclaimer
 
 Wii Retro Kit is an independent community project, not affiliated with Nintendo, Sony or Sega. MIT applies to the original integration code and documentation only. Third-party software retains its own terms. See the [full disclaimer](DISCLAIMER.md) for lawful use, warranty, rights-holder contact and redistribution conditions.
