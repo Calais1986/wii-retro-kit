@@ -1,0 +1,56 @@
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import installer
+from test_build_sd import archive
+
+
+class TestInstaller(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.data = archive({'apps/test/boot.dol': b'example'})
+        self.app = {'id': 'test', 'name': 'Test', 'url': 'https://hbb1.oscwii.org/test.zip'}
+        self.asset = {'url': self.app['url'], 'hash': hashlib.md5(self.data).hexdigest(),
+                      'size': len(self.data)}
+
+    def test_online_zip(self):
+        index = {'test': {'assets': {'archive': self.asset}}}
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', return_value=self.data):
+            installer.prepare(dest, 'zip')
+        with ZipFile(dest) as z:
+            self.assertIsNone(z.testzip())
+            self.assertEqual(z.read('apps/test/boot.dol'), b'example')
+
+    def test_bad_checksum_no_output(self):
+        self.asset['hash'] = '0' * 32
+        index = {'test': {'assets': {'archive': self.asset}}}
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [self.app]), patch.object(installer, 'catalog', return_value=index), patch.object(installer, 'download', return_value=self.data):
+            with self.assertRaises(RuntimeError):
+                installer.prepare(dest, 'zip')
+        self.assertFalse(dest.exists())
+
+    def test_nonempty_sd_rejected(self):
+        (self.root / 'existing.txt').write_text('keep')
+        with self.assertRaises(ValueError):
+            installer.prepare(self.root, 'sd')
+        self.assertEqual((self.root / 'existing.txt').read_text(), 'keep')
+
+    def test_fat_alias_rejected(self):
+        with self.assertRaises(ValueError):
+            installer.validate_paths(archive({'apps/test/boot.dol': b'x', 'apps/test/boot.dol.': b'y'}), self.root)
+
+    def test_case_collision_rejected(self):
+        with self.assertRaises(ValueError):
+            installer.validate_paths(archive({'apps/Test/boot.dol': b'x', 'apps/test/icon.png': b'y'}), self.root)
+
+
+if __name__ == '__main__':
+    unittest.main()
