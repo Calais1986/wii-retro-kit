@@ -58,6 +58,24 @@ class TestInstaller(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'ambiguous'):
                 installer.local_archives(self.root)
 
+    def test_usb_gx_uses_pinned_official_release(self):
+        app = {**self.app, 'id': 'usbloader_gx'}
+        dest = self.root / 'out.zip'
+        with patch.object(installer, 'APPS', [app]), patch.object(installer, 'catalog', return_value={}), patch.object(installer, 'official_usb_gx', return_value=self.data), patch.object(installer, 'download', side_effect=AssertionError('OSC archive not allowed')):
+            installer.prepare(dest, 'zip')
+        import json
+        with ZipFile(dest) as z:
+            report = json.loads(z.read('wii-retro-manifest.json'))[0]
+            self.assertTrue(report['upstream_checksum_verified'])
+            self.assertFalse(report['osc_checksum_verified'])
+            self.assertEqual(report['url'], installer.USB_GX_URL)
+
+    def test_official_release_redirect_policy(self):
+        self.assertTrue(installer.github_release_target(installer.USB_GX_URL))
+        self.assertTrue(installer.github_release_target('https://release-assets.githubusercontent.com/example'))
+        self.assertFalse(installer.github_release_target('https://example.com/archive.zip'))
+        self.assertFalse(installer.github_release_target('http://release-assets.githubusercontent.com/example'))
+
     def test_refresh_after_checksum_mismatch(self):
         stale = {'test': {'assets': {'archive': {**self.asset, 'hash': '0' * 32}}}}
         fresh = {'test': {'assets': {'archive': self.asset}}}

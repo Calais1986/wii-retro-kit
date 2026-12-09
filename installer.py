@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.5-portable-test'
+VERSION = '0.4.6-portable-test'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
@@ -52,6 +52,40 @@ def archive_asset(index, app):
     if not isinstance(asset, dict) or not all(k in asset for k in ('url', 'hash', 'size')):
         raise ValueError('OSC v4 catalog has no complete archive metadata for ' + app['id'])
     return asset
+
+
+# Pinned official release, same version as OSC (4.0 r1283).
+# GitHub release asset metadata: wiidev/usbloadergx, asset 269994635.
+USB_GX_URL = 'https://github.com/wiidev/usbloadergx/releases/download/v4.0-r1283/usbloadergx_r1283.zip'
+USB_GX_SHA256 = '83e3fa9e18fd715c9617125d674b4b965eddff2ee8c54f11394c0bbc04a421a2'
+USB_GX_SIZE = 11160243
+
+
+def github_release_target(url):
+    u = urlsplit(url)
+    return (u.scheme == 'https' and not u.username and not u.password
+            and u.port in (None, 443)
+            and (url == USB_GX_URL or u.hostname in
+                 ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')))
+
+
+class ReleaseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not github_release_target(newurl):
+            raise ValueError('Unexpected GitHub release redirect')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def official_usb_gx():
+    request = urllib.request.Request(USB_GX_URL, headers={'User-Agent': 'WiiRetroKit/' + VERSION, 'Accept-Encoding': 'identity'})
+    opener = urllib.request.build_opener(ReleaseRedirect())
+    with opener.open(request, timeout=60) as response:
+        if not github_release_target(response.geturl()):
+            raise ValueError('Unexpected GitHub asset URL')
+        data = response.read(USB_GX_SIZE + 1)
+    if len(data) != USB_GX_SIZE or hashlib.sha256(data).hexdigest() != USB_GX_SHA256:
+        raise ValueError('Official USB Loader GX release size/SHA-256 mismatch')
+    return data
 
 
 def verified_download(app, index, progress=print):
@@ -138,14 +172,19 @@ def stage_apps(stage, local=None, progress=print):
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
-                data, url = verified_download(app, index, progress)
-                verified = True
+                if app['id'].casefold() == 'usbloader_gx':
+                    progress('USB Loader GX: official GitHub release 4.0 r1283 (pinned SHA-256)')
+                    data, url = official_usb_gx(), USB_GX_URL
+                    verified = False
+                else:
+                    data, url = verified_download(app, index, progress)
+                    verified = True
             if len(data) > LIMIT:
                 raise ValueError('Archive exceeds size limit')
             validate_paths(data, stage)
             boots = unpack(data, stage)
             report.append({'id': app['id'], 'url': url, 'sha256': hashlib.sha256(data).hexdigest(),
-                           'osc_checksum_verified': verified, 'input': archives[app['id']].name if archives is not None else 'OSC download', 'boot_files': boots})
+                           'osc_checksum_verified': verified, 'upstream_checksum_verified': verified or (local is None and url == USB_GX_URL), 'input': archives[app['id']].name if archives is not None else 'OSC download', 'boot_files': boots})
         except Exception as exc:
             raise RuntimeError(f'{app["name"]}: {exc}') from exc
     for directory in DIRS + ('genplus/bios',):
