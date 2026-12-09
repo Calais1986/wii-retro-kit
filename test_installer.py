@@ -28,6 +28,13 @@ class TestInstaller(unittest.TestCase):
             self.assertIsNone(z.testzip())
             self.assertEqual(z.read('apps/test/boot.dol'), b'example')
 
+    def test_missing_assets(self):
+        with self.assertRaisesRegex(ValueError, 'no complete archive metadata'):
+            installer.archive_asset({'test': {'slug': 'test'}}, self.app)
+
+    def test_catalog_v4(self):
+        self.assertIn('/api/v4/contents', installer.CATALOG)
+
     def test_bad_checksum_no_output(self):
         self.asset['hash'] = '0' * 32
         index = {'test': {'assets': {'archive': self.asset}}}
