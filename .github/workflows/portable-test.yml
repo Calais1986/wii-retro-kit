@@ -1,0 +1,75 @@
+name: Build portable Windows test
+on:
+  push:
+    branches: [feature/portable-windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.17'
+          architecture: x64
+      - run: python -m unittest -v
+      - name: Assemble verified embedded Python and Tk
+        run: python packaging/build_portable.py
+      - name: Test relocated portable runtime and GUI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $test = Join-Path $env:RUNNER_TEMP 'Wii Portable Test'
+          Copy-Item dist/portable $test -Recurse
+          Copy-Item packaging/test_portable_gui.py (Join-Path $test 'test_portable_gui.py')
+          $env:TCL_LIBRARY = Join-Path $test 'runtime/tcl/tcl8.6'
+          $env:TK_LIBRARY = Join-Path $test 'runtime/tcl/tk8.6'
+          & (Join-Path $test 'runtime/python.exe') (Join-Path $test 'test_portable_gui.py')
+          if ($LASTEXITCODE -ne 0) { throw 'Portable GUI failed' }
+          $fixture = Join-Path $env:RUNNER_TEMP 'fixture'
+          python packaging/test_offline_fixture.py $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'offline.zip'
+          & (Join-Path $test 'Start-Wii-Retro-Kit.bat') --local $fixture --zip $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Portable offline BAT failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and not any(a['osc_checksum_verified'] for a in m)" $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid offline ZIP' }
+      - name: Package verified test build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -c "import shutil; shutil.make_archive('Wii-Retro-Kit-Windows-Portable-x64','zip','dist/portable')"
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          $zip = 'Wii-Retro-Kit-Windows-Portable-x64.zip'
+          ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() + '  ' + $zip) | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wii-Retro-Kit-Windows-Portable-x64
+          path: |
+            Wii-Retro-Kit-Windows-Portable-x64.zip
+            SHA256SUMS.txt
+      - name: Publish test prerelease only after offline and GUI checks
+        if: github.ref == 'refs/heads/feature/portable-windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.4.4-portable-test >/dev/null 2>&1; then
+            echo 'Prerelease already exists; do not silently replace tested files.'
+            exit 0
+          fi
+          gh release create v0.4.4-portable-test Wii-Retro-Kit-Windows-Portable-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "v0.4.4 portable Windows test" --notes "Based on v0.4.3. Official embedded Python x64 and matching Tk GUI components, no user Python installation. GUI construction and offline build validated on Windows CI. Live download and physical Wii validation are not release gates for this experimental package."
+      - name: Test live upstream downloads separately
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'live.zip'
+          & ./dist/portable/Start-Wii-Retro-Kit.bat --zip $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Live upstream test failed' }
+          python -c "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('wii-retro-manifest.json')); assert len(m)==9 and all(a['osc_checksum_verified'] for a in m)" $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid live ZIP' }
