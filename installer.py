@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.3'
+VERSION = '0.5.0'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 

@@ -1,25 +1,35 @@
-# Wii Retro Kit — v0.4.3
+# Wii Retro Kit — v0.5.0
 
 **Download. Prepare. Play.**
 
-[![Download Wii Retro Kit](https://img.shields.io/badge/Download-Windows%20BAT-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip)
+[![Windows BAT](https://img.shields.io/badge/Download-Windows%20BAT-0078D4?style=for-the-badge&logo=windows)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Windows.zip)
+[![Linux and macOS](https://img.shields.io/badge/Download-Linux%20%2F%20macOS-555555?style=for-the-badge)](https://github.com/Calais1986/wii-retro-kit/releases/latest/download/Wii-Retro-Kit-Linux-macOS.zip)
 
 [All releases](https://github.com/Calais1986/wii-retro-kit/releases) · [Installation instructions](#quick-start)
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
-> **Development status:** v0.4.3 uses the open Python installer with a Windows BAT launcher, replacing the unsigned standalone EXE. Online and offline package preparation are retained. The v0.4.2 executable passed automated online and offline tests; Wii hardware testing is still pending. No third-party Wii binaries are hosted in this repository.
+> **Development status:** v0.5.0 separates the Windows native shell installer from the existing Python installer for Linux/macOS. Release assets are generated only after automated tests pass. Hardware testing remains pending.
 
 ## Quick start
 
-1. Download this repository via [Code → Download ZIP](https://github.com/Calais1986/wii-retro-kit/archive/refs/heads/main.zip) and extract it.
-2. Install [Python 3.10 or newer](https://www.python.org/downloads/) with Tcl/Tk support if not already available. No extra Python packages are needed.
-3. On Windows, double-click **Start-Wii-Retro-Kit.bat**. On Linux/macOS, run `python3 installer.py`.
-4. Choose **Download automatically** or **Use existing ZIP files (offline)**, then **Prepare SD card** (an existing, empty FAT32 SD card/folder) or **Create ZIP** (a new ZIP filename). For offline mode, select the folder containing the [nine original ZIP archives](upstream/README.md).
-5. Confirm the destination. Online mode downloads all nine apps from Open Shop Channel and checks the advertised sizes/checksums; offline mode reuses your archives without a network request. Both modes validate archive paths and stage the contents before writing output.
-6. If creating a ZIP, extract it to the root of your SD card. Safely eject the card and open Homebrew Channel on your Wii.
+### Windows 10/11 — no Python
 
-The project no longer distributes a standalone Windows EXE. The BAT launches your existing Python installation; Windows may still show a downloaded-script or publisher warning depending on security policy. Do not disable security protections.
+1. Download and extract **Wii-Retro-Kit-Windows.zip**.
+2. Double-click **Start-Wii-Retro-Kit.bat**.
+3. Choose online download or existing ZIPs, then choose ZIP output or an empty SD folder.
+4. Enter the destination and confirm.
+
+The launcher uses built-in Windows PowerShell 5.1, not a custom EXE. Windows policies can still restrict unsigned scripts. See [Windows manual](docs/WINDOWS.md) for security guidance and command-line examples.
+
+### Linux / macOS
+
+1. Download and extract **Wii-Retro-Kit-Linux-macOS.zip**.
+2. Install Python 3.10+ and Tcl/Tk if needed (the CLI does not require Tk).
+3. Run `python3 installer.py`.
+4. Choose online or offline, then SD or ZIP output.
+
+For offline mode, select the directory containing the [nine original archives](upstream/README.md). If creating a ZIP, extract it to the root of a FAT32 SD card. Safely eject the card and open Homebrew Channel.
 
 The installer never formats storage or overwrites existing files. If the SD card has hidden system folders or other files, use a fresh folder/ZIP and copy the result after backing up the card. The installer does not install cIOS, WADs, channels or firmware. Checksums help detect corruption, not establish publisher authenticity. The online catalog follows current upstream versions, not the historical audited build.
 

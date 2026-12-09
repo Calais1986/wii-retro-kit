@@ -1,4 +1,4 @@
-# Installer v0.4.3
+# Python installer v0.5.0 (Linux/macOS)
 
 ## Architecture
 
@@ -25,4 +25,4 @@ Only our MIT integration code, launcher and documentation are published. All nin
 - Actual OSC network access could not be tested from the development environment because DNS resolution failed.
 - Desktop GUI, physical SD media and Wii hardware behavior remain unverified. Python/Tk availability varies by platform.
 
-Use `python -m unittest -v` to run the test suite. Versions 0.4.1 and 0.4.2 passed live download tests on GitHub Actions; v0.4.2 also passed the frozen offline fixture test. Starting with v0.4.3, the Windows entry point is `Start-Wii-Retro-Kit.bat` and Python 3.10+ with Tcl/Tk is required. No standalone executable is distributed. CI tests source directly; hardware and desktop GUI testing remain pending.
+Use `python -m unittest -v` to run the test suite. Versions 0.4.1 and 0.4.2 passed live download tests on GitHub Actions; v0.4.2 also passed the frozen offline fixture test. The Python installer remains available for Linux/macOS (Python 3.10+ and optional Tcl/Tk). Starting with v0.5.0 Windows has a separate [native shell installer](WINDOWS.md). No standalone executable is distributed. CI tests source directly; hardware and desktop GUI testing remain pending.
