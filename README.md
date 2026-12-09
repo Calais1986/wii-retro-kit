@@ -4,7 +4,7 @@
 
 A platform-independent Homebrew SD distribution for original Nintendo Wii consoles with Homebrew Channel already installed. The goal is a single FAT32 SD package containing the upstream applications, with optional USB storage for games.
 
-> **Development status:** this repository contains the source and build tools. A complete binary distribution, controller profiles and on-console compatibility have not yet been validated.
+> **Development status:** the first complete personal SD package (v0.3.0 test build) has been assembled from all nine supplied archives. ZIP integrity and basic executable structure checks passed. Hardware tests and public binary redistribution review remain pending. See the [upstream audit](docs/UPSTREAM-AUDIT.md).
 
 ## Target systems
 
@@ -64,10 +64,10 @@ Use only games and BIOS files you are entitled to use. No commercial games or BI
 | SNES | `SD:/snes9xgx/roms/` | .sfc, .smc |
 | Game Boy family | `SD:/vbagx/roms/` | .gb, .gbc, .gba |
 | Sega systems | `SD:/genplus/roms/` | ROM or supported CD image |
-| Nintendo 64 | `SD:/wii64/roms/` | .z64, .n64, .v64 |
+| Nintendo 64 | `SD:/not64/roms/` | .z64, .n64, .v64 |
 | PS1 | `SD:/wiisxrx/isos/` | Supported disc images, e.g. .bin/.cue |
 
-Wii/GameCube directories may be on compatible SD or USB storage, according to loader configuration. Sega CD BIOS files belong under `genplus/bios/`; PS1 BIOS files under `wiisxrx/bios/`. Consult the selected upstream version for exact names, paths and formats. Not64 documents `wii64/roms`; the current builder instead creates `not64/roms`, so create the documented directory manually until the builder is corrected.
+Wii/GameCube directories may be on compatible SD or USB storage, according to loader configuration. Sega CD BIOS files belong under `genplus/bios/`; PS1 BIOS files under `wiisxrx/bios/`. Consult the selected upstream version for exact names, paths and formats. The supplied Not64 archive uses `not64/roms/`; older upstream documentation refers to `wii64/roms/`. Try the supplied directory first; confirm the actual path on the console.
 
 ### 4. Launch and configure
 
@@ -106,7 +106,7 @@ Android is one optional build environment; see [Android example](examples/androi
 
 ## Status and licenses
 
-The repository is source-only pending upstream licensing and hardware validation. Existing tests use synthetic ZIPs; real package downloads, precise application versions and controller profiles remain unverified. MIT covers the integration code, not third-party applications. Review [distribution policy](docs/DISTRIBUTION.md) before publishing binaries, including ZIP archives in the public repository. No commercial games, BIOS or Nintendo firmware are included.
+The public repository remains source-only pending upstream licensing and hardware validation. The first personal package was built successfully from nine actual supplied ZIPs, and four synthetic unit tests passed. Exact corresponding upstream source revisions, authenticity, controller behavior and hardware compatibility still require validation. See [upstream audit](docs/UPSTREAM-AUDIT.md). MIT covers the integration code, not third-party applications. Review [distribution policy](docs/DISTRIBUTION.md) before publishing binaries, including ZIP archives in the public repository. No commercial games, BIOS or Nintendo firmware are intentionally added. The original Not64 archive includes a demo-like ROM and data ISO whose contents and redistribution rights still require review.
 
 ### Upstream documentation
 
