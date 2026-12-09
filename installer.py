@@ -15,8 +15,8 @@ from urllib.parse import urlsplit
 
 from build_sd import APPS, DIRS, LIMIT, unpack
 
-VERSION = '0.4.0'
-CATALOG = 'https://hbb1.oscwii.org/api/v3/contents'
+VERSION = '0.4.1'
+CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 
 
@@ -38,7 +38,17 @@ def download(url, limit):
 
 def catalog():
     entries = json.loads(download(CATALOG, 16 * 1024 * 1024))
+    if not isinstance(entries, list):
+        raise ValueError('Unexpected OSC v4 catalog format')
     return {entry['slug'].casefold(): entry for entry in entries}
+
+
+def archive_asset(index, app):
+    entry = index.get(app['id'].casefold(), {})
+    asset = entry.get('assets', {}).get('archive')
+    if not isinstance(asset, dict) or not all(k in asset for k in ('url', 'hash', 'size')):
+        raise ValueError('OSC v4 catalog has no complete archive metadata for ' + app['id'])
+    return asset
 
 
 def validate_paths(data, stage):
@@ -72,7 +82,7 @@ def stage_apps(stage, local=None, progress=print):
                     data = f.read(LIMIT + 1)
                 url, verified = app['url'], False
             else:
-                asset = index[app['id'].casefold()]['assets']['archive']
+                asset = archive_asset(index, app)
                 url = asset['url']
                 data = download(url, LIMIT)
                 expected = asset['hash'].lower()
