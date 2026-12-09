@@ -18,7 +18,7 @@ These original files must be preserved if redistribution is cleared. The other s
 
 These references are not substitutes for the exact license texts, copyright notices and corresponding source of a particular release. Add verified copies for each approved binary and dependency before publishing a binary package. Record provenance, version, commit and review date. Do not copy the repository's MIT license into third-party directories as their license.
 
-See [third-party notices](../THIRD_PARTY_NOTICES.md) and [release checklist](../docs/RELEASE-CHECKLIST.md).
+See [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 ## Preserved upstream reference copies (2026-12-09)
 
@@ -27,4 +27,4 @@ See [third-party notices](../THIRD_PARTY_NOTICES.md) and [release checklist](../
 - [Genesis Plus GX license](reference/Genesis-Plus-GX-LICENSE.txt): [original at matching tracked DOL commit](https://github.com/ekeeke/Genesis-Plus-GX/blob/2499cd3e3d1d8b7d0130d8b2825adb4cc608b2c0/LICENSE.txt); different from the older license inside the supplied OSC archive.
 - [Nintendont multidol GPLv2](reference/Nintendont-multidol-GPL-2.0.txt): [original at matching tracked DOL commit](https://github.com/FIX94/Nintendont/blob/7a183459939653cb7bcf59ab137c2758a9f9fae0/multidol/COPYING); this is a component license, not a whole-package clearance.
 
-See the [version-specific redistribution review](../docs/REDISTRIBUTION-REVIEW.md).
+Version-specific redistribution clearance remains pending.
