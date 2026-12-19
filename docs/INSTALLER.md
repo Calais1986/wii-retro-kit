@@ -29,6 +29,8 @@ Online GUI offers Retry, Select local ZIP, Skip application, Cancel build. Inval
 
 New ZIP or existing empty directory; no formatting, overwrite or console modification. Destination rechecked before publish, best-effort rollback. wii-retro-manifest.json records ID, status, source/input, observed hash, verification flags and boot files or skip reason. Local source URL is a reference, not proof of actual origin. WII-RETRO-README.txt lists omissions and replacements. Shared game directories may exist for skipped apps.
 
+The 0.5.4-ds3-preview build also generates separate DualShock 3 USB profiles for included Nintendont and WiiStation apps; the manifest records the profile path and whether generated or preserved. No additional downloads or console system modifications are performed.
+
 ## Validation
 
 Automated tests cover archive safety, checksum mismatch, retry, offline matching, recovery via replacement/skip/cancel, cleanup and preservation of user ZIPs. Windows GUI construction and fixture builds on all three platforms were tested. Live server checks can fail intermittently; user reported two OSC failures in v0.5.3, exact app IDs unconfirmed. No universal Wii hardware/controller compatibility is claimed.

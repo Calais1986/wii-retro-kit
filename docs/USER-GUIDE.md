@@ -159,7 +159,18 @@ A Wii game may be stored as `USB:/wbfs/Game Name [GAMEID]/GAMEID.wbfs`. Use the 
 
 Wii Remote, Classic Controller and compatible wired GameCube controllers may be supported depending on the application. NES/SNES Mini controllers attached to a Wii Remote can be useful for classic games but lack analog sticks. DualShock 3 USB compatibility is application-specific; Xbox 360 wireless controllers are not supported universally. No universal controller mapping is bundled or validated.
 
+### DualShock 3 (PS3) USB — v0.5.4 preview
+
+The installer generates distinct Sony 054C:0268 HID mappings for included Nintendont and WiiStation applications, preserving existing maps in supplied archives. See `WII-RETRO-DUALSHOCK3.txt` and the manifest in the generated SD root.
+
+- **GameCube:** connect a genuine DualShock 3 with a Mini-USB data cable; disable Native Control in Nintendont. Mapping: `controllers/054C_0268.ini`.
+- **PlayStation:** select HID input for player 1 in WiiStation. Mapping: `wiisxrx/controllers/054C_0268.ini`.
+- **Wii native games (Mario Kart Wii):** requires a separately installed compatible [FAKEMOTE cIOS](https://github.com/xerpi/fakemote). The SD builder does not install or include any cIOS or change the Wii's system software. Verify the console's current IOS configuration before considering any manual installation.
+- Other emulators and controller clones are not certified. Test on hardware with a Wii Remote available.
+
 Do not assume the same controller works in every emulator. USB Loader GX uses the Wii's existing compatible cIOS; do not change global IOS settings just to troubleshoot a single game.
+
+See [the DualShock 3 integration notes](DUALSHOCK3.md) for provenance and acceptance tests.
 
 ## 7. Troubleshooting
 

@@ -183,5 +183,26 @@ class TestInstaller(unittest.TestCase):
             installer.validate_paths(archive({'apps/Test/boot.dol': b'x', 'apps/test/icon.png': b'y'}), self.root)
 
 
+
+class TestDualShock3Integration(unittest.TestCase):
+    def test_offline_zip_includes_both_controller_profiles(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root/'local'; folder.mkdir()
+            apps = [{'id':name, 'name':name, 'url':'https://example.invalid'} for name in ('Nintendont','WiiStation')]
+            for app in apps:
+                (folder/(app['id']+'.zip')).write_bytes(archive({f"apps/{app['id']}/boot.dol": b'fixture'}))
+            with patch.object(installer, 'APPS', apps), patch.object(installer, 'catalog', side_effect=AssertionError('no network')):
+                installer.prepare(root/'sd.zip','zip',folder)
+            with ZipFile(root/'sd.zip') as z:
+                self.assertIsNone(z.testzip())
+                self.assertIn('controllers/054C_0268.ini', z.namelist())
+                self.assertIn('wiisxrx/controllers/054C_0268.ini', z.namelist())
+                self.assertIn('WII-RETRO-DUALSHOCK3.txt', z.namelist())
+                report = json.loads(z.read('wii-retro-manifest.json'))
+                self.assertEqual([x['controller_profile']['status'] for x in report],
+                                 ['generated_reference','generated_reference'])
+
 if __name__ == '__main__':
     unittest.main()

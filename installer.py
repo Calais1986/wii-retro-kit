@@ -17,9 +17,9 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from build_sd import APPS, DIRS, LIMIT, unpack
+from build_sd import APPS, DIRS, LIMIT, unpack, stage_dualshock3
 
-VERSION = '0.5.3'
+VERSION = '0.5.4-ds3-preview'
 CATALOG = 'https://hbb1.oscwii.org/api/v4/contents'
 HOST = 'hbb1.oscwii.org'
 UPSTREAM = Path(__file__).resolve().parent / 'upstream'
@@ -289,10 +289,12 @@ def stage_apps(stage, local=None, progress=print, recover=None):
         raise RuntimeError('No applications included. No output written.')
     for directory in DIRS + ('genplus/bios',):
         (stage / directory).mkdir(parents=True, exist_ok=True)
+    stage_dualshock3(stage, report)
+    progress('DualShock 3 USB profiles staged for included compatible apps.')
     (stage / 'wii-retro-manifest.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     (stage / 'WII-RETRO-README.txt').write_text(
         'Personal SD build. Third-party licenses apply. No commercial games, BIOS or firmware intentionally added. '
-        'Upstream archives may contain demo assets. Configure controllers in each app. No console system modifications by this installer.\n'
+        'Upstream archives may contain demo assets. DualShock 3 USB profiles: see WII-RETRO-DUALSHOCK3.txt. No console system modifications by this installer.\n'
         + 'Skipped: ' + (', '.join(skipped) or 'none') + '\n'
         + 'Manually supplied (not verified against upstream): ' + (', '.join(manual) or 'none') + '\n',
         encoding='utf-8')
@@ -362,7 +364,7 @@ def gui():
     frame = ttk.Frame(root, padding=20)
     frame.grid()
     ttk.Label(frame, text='Prepare your Wii SD card', font=('TkDefaultFont', 15, 'bold')).grid(sticky='w')
-    ttk.Label(frame, text='Nine homebrew apps. Download or reuse your ZIP files.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
+    ttk.Label(frame, text='Nine homebrew apps + DualShock 3 USB profiles.\nNo formatting, no overwriting, no cIOS installation.').grid(sticky='w', pady=(8, 12))
     source = tk.StringVar(value='online')
     source_box = ttk.LabelFrame(frame, text='Application source', padding=8)
     source_box.grid(row=2, column=0, columnspan=2, sticky='ew')
